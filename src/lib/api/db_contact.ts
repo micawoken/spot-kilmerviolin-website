@@ -25,8 +25,9 @@
  */
 
 import { exec_string } from "./d1.ts"
-const CONTACT_RESPONSE_COLUMNS =
-    "response_id, subject, name, email, phone, body, source_path, spam_score, spam_flags, read_at, entry_date, change_date"
+import { CONTACT_RESPONSE_TABLE } from "./tables.ts"
+
+const CONTACT_RESPONSE_COLUMNS = CONTACT_RESPONSE_TABLE.columns.join(", ")
 
 function formatContactFromD1(record: D1ContactResponse): ContactResponseRecord {
     const { response_id, spam_flags, read_at, ...data } = record
