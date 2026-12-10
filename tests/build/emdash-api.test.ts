@@ -175,6 +175,26 @@ describe("emdashGet - a successful read", () => {
     })
 })
 
+describe("publishedItems - cursor pagination", () => {
+    it("follows nextCursor until it is absent, yielding every page's items in order", async () => {
+        const { publishedItems } = await freshEmdashApi()
+        withCms()
+        const item = (id: string) => ({ id, slug: id, status: "published", data: {} })
+        const fetchSpy = vi
+            .fn()
+            .mockResolvedValueOnce(json(200, { data: { items: [item("a"), item("b")], nextCursor: "c2" } }))
+            .mockResolvedValueOnce(json(200, { data: { items: [item("c")] } }))
+        vi.stubGlobal("fetch", fetchSpy)
+
+        const ids: string[] = []
+        for await (const entry of publishedItems("pages")) ids.push(entry.id)
+
+        expect(ids).toEqual(["a", "b", "c"])
+        expect(fetchSpy).toHaveBeenCalledTimes(2)
+        expect(String(fetchSpy.mock.calls[1][0])).toContain("cursor=c2")
+    })
+})
+
 describe("fetchPublishedPages - an outage must not look like an empty site", () => {
     it("throws instead of returning [], which a deploy would publish over the live pages", async () => {
         const { CmsReadError: FreshCmsReadError, fetchPublishedPages } = await freshEmdashApi()

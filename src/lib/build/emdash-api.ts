@@ -224,6 +224,26 @@ export interface ApiListResult {
 }
 
 /**
+ * Yields every published item of a collection, fetching the next cursor page only once the caller
+ * has consumed the current one
+ *
+ * @param collection - the EmDash collection slug
+ * @param options - passed to {@link emdashGet} (e.g. allowMissing, which ends iteration on a 404)
+ * @throws {CmsReadError} when a configured CMS fails the read
+ */
+export async function* publishedItems(collection: string, options: GetOptions = {}): AsyncGenerator<ApiContentItem> {
+    let cursor: string | undefined
+    do {
+        const query = new URLSearchParams({ status: "published", limit: "100" })
+        if (cursor) query.set("cursor", cursor)
+        const result = await emdashGet<ApiListResult>(`/_emdash/api/content/${collection}?${query.toString()}`, options)
+        if (!result?.items) return
+        yield* result.items
+        cursor = result.nextCursor
+    } while (cursor)
+}
+
+/**
  * Normalizes an EmDash slug to a catch-all route param
  */
 export function normalizeSlug(slug: string | null): string | null {
@@ -251,33 +271,22 @@ export function normalizeReference(value: unknown): string | null {
  */
 async function fetchPublishedEntries(collection: string, descriptionField: string): Promise<BuildPage[]> {
     const entries: BuildPage[] = []
-    let cursor: string | undefined
-
-    do {
-        const query = new URLSearchParams({ status: "published", limit: "100" })
-        if (cursor) query.set("cursor", cursor)
-        const result = await emdashGet<ApiListResult>(`/_emdash/api/content/${collection}?${query.toString()}`)
-        if (!result?.items) break
-
-        for (const item of result.items) {
-            const slug = normalizeSlug(item.slug)
-            if (!slug) continue
-            const data = item.data ?? {}
-            const description = data[descriptionField]
-            entries.push({
-                id: item.id,
-                slug,
-                title: typeof data.title === "string" ? data.title : "",
-                description: typeof description === "string" ? description : "",
-                content: data.content ?? [],
-                published_at: typeof data.published_at === "string" ? data.published_at : null,
-                fields: data,
-                designRef: normalizeReference(data.design)
-            })
-        }
-        cursor = result.nextCursor
-    } while (cursor)
-
+    for await (const item of publishedItems(collection)) {
+        const slug = normalizeSlug(item.slug)
+        if (!slug) continue
+        const data = item.data ?? {}
+        const description = data[descriptionField]
+        entries.push({
+            id: item.id,
+            slug,
+            title: typeof data.title === "string" ? data.title : "",
+            description: typeof description === "string" ? description : "",
+            content: data.content ?? [],
+            published_at: typeof data.published_at === "string" ? data.published_at : null,
+            fields: data,
+            designRef: normalizeReference(data.design)
+        })
+    }
     return entries
 }
 

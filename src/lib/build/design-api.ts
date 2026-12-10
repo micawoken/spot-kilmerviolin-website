@@ -34,7 +34,7 @@ import {
     type DesignDoc,
     type TemplateCollection
 } from "../compositor/types"
-import { emdashGet, normalizeSlug, type ApiListResult } from "./emdash-api"
+import { emdashGet, normalizeSlug, publishedItems, type ApiListResult } from "./emdash-api"
 import { memoOnce } from "./memo"
 
 /** A published design page, flattened to what the public route needs to render it. */
@@ -55,42 +55,36 @@ export const fetchPublishedDesignPages = memoOnce(readPublishedDesignPages)
 
 async function readPublishedDesignPages(): Promise<BuildDesignPage[]> {
     const designPages: BuildDesignPage[] = []
-    let cursor: string | undefined
-
-    do {
-        const query = new URLSearchParams({ status: "published", limit: "100" })
-        if (cursor) query.set("cursor", cursor)
-        const result = await emdashGet<ApiListResult>(`/_emdash/api/content/design_page?${query.toString()}`)
-        if (!result?.items) break
-
-        for (const item of result.items) {
-            const slug = normalizeSlug(item.slug)
-            // Unroutable item, unreachable by any URL - skip, not fatal.
-            if (!slug) continue
-            const data = item.data ?? {}
-
-            let doc: DesignDoc
-            try {
-                doc = migrateDesign(data.design)
-            } catch (error) {
-                const reason = error instanceof Error ? error.message : String(error)
-                throw new Error(
-                    `[build/design-api] published design page "${slug}" has an unreadable design document: ` +
-                        `${reason}. Fix or unpublish the page; the build will not silently drop it.`
-                )
-            }
-
-            designPages.push({
-                slug,
-                title: typeof data.title === "string" ? data.title : "",
-                description: typeof data.description === "string" ? data.description : "",
-                doc
-            })
-        }
-        cursor = result.nextCursor
-    } while (cursor)
-
+    for await (const item of publishedItems("design_page")) {
+        const slug = normalizeSlug(item.slug)
+        // Unroutable item, unreachable by any URL - skip, not fatal.
+        if (!slug) continue
+        const data = item.data ?? {}
+        designPages.push({
+            slug,
+            title: typeof data.title === "string" ? data.title : "",
+            description: typeof data.description === "string" ? data.description : "",
+            doc: migrateOrThrow(data.design, "page", slug, "the build will not silently drop it.")
+        })
+    }
     return designPages
+}
+
+/**
+ * Migrates a published design envelope, throwing a build error that names the entry on failure
+ *
+ * @param consequence - the sentence closing the error, saying what a silent skip would have cost
+ */
+function migrateOrThrow(raw: unknown, kind: "page" | "template", name: string, consequence: string): DesignDoc {
+    try {
+        return migrateDesign(raw)
+    } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        throw new Error(
+            `[build/design-api] published design ${kind} "${name}" has an unreadable design document: ` +
+                `${reason}. Fix or unpublish the ${kind}; ${consequence}`
+        )
+    }
 }
 
 // Re-exported so existing importers (route-authority) keep their import site; owned by
@@ -195,53 +189,33 @@ const fetchAllPublishedTemplates = memoOnce(readAllPublishedTemplates)
 
 async function readAllPublishedTemplates(): Promise<RawBuildTemplate[]> {
     const templates: RawBuildTemplate[] = []
-    let cursor: string | undefined
+    for await (const item of publishedItems("design_template", { allowMissing: true })) {
+        const data = item.data ?? {}
+        const name = normalizeSlug(item.slug) ?? item.id
 
-    do {
-        const query = new URLSearchParams({ status: "published", limit: "100" })
-        if (cursor) query.set("cursor", cursor)
-        const result = await emdashGet<ApiListResult>(`/_emdash/api/content/design_template?${query.toString()}`, {
-            allowMissing: true
-        })
-        if (!result?.items) break
-
-        for (const item of result.items) {
-            const data = item.data ?? {}
-            const name = normalizeSlug(item.slug) ?? item.id
-
-            const collection = data.collection
-            if (typeof collection !== "string" || !isDesignTemplateCollection(collection)) {
-                throw new Error(
-                    `[build/design-api] published design template "${name}" targets the unknown collection ` +
-                        `${JSON.stringify(collection)}. Expected one of ` +
-                        `${[...TEMPLATE_COLLECTIONS, ...ENTITY_NOUNS].join(", ")}; fix or unpublish the template.`
-                )
-            }
-
-            let doc: DesignDoc
-            try {
-                doc = migrateDesign(data.design)
-            } catch (error) {
-                const reason = error instanceof Error ? error.message : String(error)
-                throw new Error(
-                    `[build/design-api] published design template "${name}" has an unreadable design ` +
-                        `document: ${reason}. Fix or unpublish the template; entries rendering through it ` +
-                        "would silently lose their layout."
-                )
-            }
-
-            templates.push({
-                id: item.id,
-                slug: name,
-                title: typeof data.title === "string" ? data.title : "",
-                collection,
-                isDefault: cmsBoolean(data.is_default),
-                doc
-            })
+        const collection = data.collection
+        if (typeof collection !== "string" || !isDesignTemplateCollection(collection)) {
+            throw new Error(
+                `[build/design-api] published design template "${name}" targets the unknown collection ` +
+                    `${JSON.stringify(collection)}. Expected one of ` +
+                    `${[...TEMPLATE_COLLECTIONS, ...ENTITY_NOUNS].join(", ")}; fix or unpublish the template.`
+            )
         }
-        cursor = result.nextCursor
-    } while (cursor)
 
+        templates.push({
+            id: item.id,
+            slug: name,
+            title: typeof data.title === "string" ? data.title : "",
+            collection,
+            isDefault: cmsBoolean(data.is_default),
+            doc: migrateOrThrow(
+                data.design,
+                "template",
+                name,
+                "entries rendering through it would silently lose their layout."
+            )
+        })
+    }
     return templates
 }
 
