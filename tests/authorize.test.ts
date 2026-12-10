@@ -25,7 +25,7 @@
 /// <reference path="../src/lib/api/types.d.ts" />
 
 import { describe, it, expect, beforeAll } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 import { env } from "cloudflare:workers"
 
 import authorize, {
@@ -113,12 +113,6 @@ function makeContributor(overrides: Partial<Contributor> & Pick<Contributor, "na
     }
 }
 
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 beforeAll(async () => {
     await exec_string(contributors_ddl)

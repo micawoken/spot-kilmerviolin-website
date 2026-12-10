@@ -25,6 +25,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 import { CmsReadError, EMDASH_MAX_WAIT_MS, READ_TIMEOUT_MS, emdashGet } from "../../src/lib/build/emdash-api"
+import { json, settle } from "../helpers/build"
 
 /**
  * Fetches a fresh module instance
@@ -34,27 +35,8 @@ async function freshEmdashApi() {
     return import("../../src/lib/build/emdash-api")
 }
 
-/** A JSON Response, as EmDash's API would return it. */
-function json(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-}
-
 function withCms() {
     vi.stubEnv("CONTENT_API_BASE", "https://cms.example.test")
-}
-
-/**
- * Settles a read under the fake clock
- */
-async function settle<T>(promise: Promise<T>): Promise<T> {
-    const outcome = promise.then(
-        (value) => ({ ok: true, value }) as const,
-        (error: unknown) => ({ ok: false, error }) as const
-    )
-    await vi.runAllTimersAsync()
-    const result = await outcome
-    if (result.ok) return result.value
-    throw result.error
 }
 
 beforeEach(() => {

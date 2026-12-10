@@ -26,7 +26,7 @@
 
 
 import { describe, it, expect, beforeAll } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 
 import { exec_string } from "../src/lib/api/d1.ts"
 import { WorkType } from "../src/lib/api/common.ts"
@@ -77,14 +77,6 @@ change_date INTEGER NOT NULL
 
 const composer_unique_index = `CREATE UNIQUE INDEX IF NOT EXISTS idx_composers_name_role ON composers (name, role);`
 
-// runs a database.ts call with a fresh ExecutionContext and flushes its waitUntil work,
-// so cache invalidation scheduled by the call is complete before the next assertion
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 function makeComposer(name: string): Composer {
     return {
