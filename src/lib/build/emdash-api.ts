@@ -24,6 +24,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { memoOnce } from "./memo"
+
 /**
  * A published entry of a routed content collection (`pages` or `posts`)
  */
@@ -284,43 +286,23 @@ async function fetchPublishedEntries(collection: string, descriptionField: strin
  *
  * @returns {Promise<BuildPage[]>} the published pages to prerender, in API order
  */
-export function fetchPublishedPages(): Promise<BuildPage[]> {
-    if (!publishedPagesCache) publishedPagesCache = fetchPublishedEntries("pages", "description")
-    return publishedPagesCache
-}
-
-/** Build-time cache backing {@link fetchPublishedPages}. */
-let publishedPagesCache: Promise<BuildPage[]> | null = null
+export const fetchPublishedPages = memoOnce(() => fetchPublishedEntries("pages", "description"))
 
 /**
  * Fetches every published `posts` entry
  *
  * @returns {Promise<BuildPage[]>} the published posts to prerender, in API order
  */
-export function fetchPublishedPosts(): Promise<BuildPage[]> {
-    if (!publishedPostsCache) publishedPostsCache = fetchPublishedEntries("posts", "excerpt")
-    return publishedPostsCache
-}
-
-/** Build-time cache backing {@link fetchPublishedPosts}. */
-let publishedPostsCache: Promise<BuildPage[]> | null = null
+export const fetchPublishedPosts = memoOnce(() => fetchPublishedEntries("posts", "excerpt"))
 
 /**
- * Build-time cache of the General Settings read, for the same reason as {@link getPageHrefMap}
- */
-let settingsCache: Promise<BuildSettings> | null = null
-
-/**
- * Fetches EmDash's built-in General Settings (title, tagline)
+ * Fetches EmDash's built-in General Settings (title, tagline), once per build
  *
  * @returns {Promise<BuildSettings>} the resolved settings, or an empty object
  */
-export function fetchSettings(): Promise<BuildSettings> {
-    if (!settingsCache) {
-        settingsCache = emdashGet<BuildSettings>("/_emdash/api/settings").then((data) => data ?? {})
-    }
-    return settingsCache
-}
+export const fetchSettings = memoOnce(() =>
+    emdashGet<BuildSettings>("/_emdash/api/settings").then((data): BuildSettings => data ?? {})
+)
 
 /**
  * Single-menu envelope (see emdash `handleMenuGet`: `{ ...menu, items }`)
@@ -336,25 +318,20 @@ interface ApiMenu {
 }
 
 /**
- * Build-time cache of every published page/post id
+ * Build-time map of every published page/post id to its on-site path
  */
-let pageHrefCache: Promise<Map<string, string>> | null = null
-
-function getPageHrefMap(): Promise<Map<string, string>> {
-    if (!pageHrefCache) {
-        pageHrefCache = Promise.all([fetchPublishedPages(), fetchPublishedPosts()]).then(([pages, posts]) => {
-            const map = new Map<string, string>()
-            // mirrors the two route-naming rules pages/[...slug].astro applies when it emits these same
-            // entries as static routes: the "home"-slug page owns "/", and every post sits under "/posts/"
-            // (lib/build/route-authority.ts POSTS_PREFIX - inlined here rather than imported, since that
-            // module imports BuildPage's *type* from this one and a value import back would invert it)
-            for (const page of pages) map.set(`pages:${page.id}`, page.slug === "home" ? "/" : `/${page.slug}`)
-            for (const post of posts) map.set(`posts:${post.id}`, `/posts/${post.slug}`)
-            return map
-        })
-    }
-    return pageHrefCache
-}
+const getPageHrefMap = memoOnce(() =>
+    Promise.all([fetchPublishedPages(), fetchPublishedPosts()]).then(([pages, posts]) => {
+        const map = new Map<string, string>()
+        // mirrors the two route-naming rules pages/[...slug].astro applies when it emits these same
+        // entries as static routes: the "home"-slug page owns "/", and every post sits under "/posts/"
+        // (lib/build/route-authority.ts POSTS_PREFIX - inlined here rather than imported, since that
+        // module imports BuildPage's *type* from this one and a value import back would invert it)
+        for (const page of pages) map.set(`pages:${page.id}`, page.slug === "home" ? "/" : `/${page.slug}`)
+        for (const post of posts) map.set(`posts:${post.id}`, `/posts/${post.slug}`)
+        return map
+    })
+)
 
 /**
  * Fetches the top-level items of a named EmDash menu, resolving each to a {label, href} the chrome can

@@ -35,6 +35,7 @@ import {
     type TemplateCollection
 } from "../compositor/types"
 import { emdashGet, normalizeSlug, type ApiListResult } from "./emdash-api"
+import { memoOnce } from "./memo"
 
 /** A published design page, flattened to what the public route needs to render it. */
 export interface BuildDesignPage {
@@ -50,13 +51,7 @@ export interface BuildDesignPage {
  * Fetches every published `design_page` (cursor-paginated to completion), migrating each's stored
  * `design` envelope to the current schema version
  */
-export function fetchPublishedDesignPages(): Promise<BuildDesignPage[]> {
-    if (!designPagesCache) designPagesCache = readPublishedDesignPages()
-    return designPagesCache
-}
-
-/** Build-time cache backing {@link fetchPublishedDesignPages}. */
-let designPagesCache: Promise<BuildDesignPage[]> | null = null
+export const fetchPublishedDesignPages = memoOnce(readPublishedDesignPages)
 
 async function readPublishedDesignPages(): Promise<BuildDesignPage[]> {
     const designPages: BuildDesignPage[] = []
@@ -196,13 +191,7 @@ export interface BuildEntityTemplate {
  * entity route's `getStaticPaths` all resolve templates through this one way or another - without a
  * cache, one build fires that many redundant cursor-paginated reads of the same collection.
  */
-function fetchAllPublishedTemplates(): Promise<RawBuildTemplate[]> {
-    if (!allTemplatesCache) allTemplatesCache = readAllPublishedTemplates()
-    return allTemplatesCache
-}
-
-/** Build-time cache backing {@link fetchAllPublishedTemplates}. */
-let allTemplatesCache: Promise<RawBuildTemplate[]> | null = null
+const fetchAllPublishedTemplates = memoOnce(readAllPublishedTemplates)
 
 async function readAllPublishedTemplates(): Promise<RawBuildTemplate[]> {
     const templates: RawBuildTemplate[] = []
@@ -315,15 +304,7 @@ export async function fetchCollectionFields(collection: string): Promise<Collect
 /**
  * Fetches the published `design_theme` token catalog - the `--dtk-*` values every design draws from
  */
-export function fetchPublishedTheme(): Promise<TokenCatalog | null> {
-    if (!themeCache) {
-        themeCache = resolvePublishedTheme()
-    }
-    return themeCache
-}
-
-/** Build-time cache backing {@link fetchPublishedTheme}. */
-let themeCache: Promise<TokenCatalog | null> | null = null
+export const fetchPublishedTheme = memoOnce(resolvePublishedTheme)
 
 async function resolvePublishedTheme(): Promise<TokenCatalog | null> {
     const result = await emdashGet<ApiListResult>("/_emdash/api/content/design_theme?status=published&limit=1")

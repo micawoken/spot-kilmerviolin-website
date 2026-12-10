@@ -26,6 +26,7 @@
 
 import type { EntityNoun } from "../compositor/entity-fields"
 import { fetchAllContributors, fetchComposers, fetchCompositions } from "./d1-api"
+import { memoOnce } from "./memo"
 
 /** id -> slug, per entity noun. */
 export type EntitySlugIndex = Record<EntityNoun, Map<number, string>>
@@ -190,19 +191,10 @@ export function buildEntitySlugIndex(
 }
 
 /**
- * Build-time cache for {@link fetchEntitySlugIndex}
- */
-let slugIndexCache: Promise<EntitySlugIndex> | null = null
-
-/**
  * Fetches (and build-caches) the id -> slug index over the contributor set
  */
-export function fetchEntitySlugIndex(): Promise<EntitySlugIndex> {
-    if (!slugIndexCache) {
-        slugIndexCache = Promise.all([fetchComposers(), fetchAllContributors(), fetchCompositions()]).then(
-            ([composers, allContributors, compositions]) =>
-                buildEntitySlugIndex(composers, allContributors, compositions)
-        )
-    }
-    return slugIndexCache
-}
+export const fetchEntitySlugIndex = memoOnce(() =>
+    Promise.all([fetchComposers(), fetchAllContributors(), fetchCompositions()]).then(
+        ([composers, allContributors, compositions]) => buildEntitySlugIndex(composers, allContributors, compositions)
+    )
+)
