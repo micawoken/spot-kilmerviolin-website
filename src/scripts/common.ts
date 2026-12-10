@@ -51,7 +51,7 @@ import { parseCitationsTextarea } from "./citations"
  * @returns {number} the parsed integer
  * @throws {Error} if the input is not a valid integer
  */
-export function parseIntegerStrict(raw: string, param: string): number {
+function parseIntegerStrict(raw: string, param: string): number {
     const trimmed = raw.trim()
     if (!/^-?\d+$/.test(trimmed)) {
         throw new Error(`Invalid integer input for parameter ${param}: "${raw}" (must be a whole number)`)
@@ -121,7 +121,7 @@ export function argParse(
     }
 }
 
-export function customObjectParse(
+function customObjectParse(
     custom_object_type: keyof typeof custom_object_parsers,
     form_data: FormData,
     allow_omit: boolean,
@@ -288,7 +288,7 @@ export const VALIDATION_GROUP_MAP: Record<string, string> = {
 }
 
 /** Validates a comma-separated list: no stray (empty) entries, and - when numeric - positive integers. */
-export function validateList(numeric: boolean): FieldValidator {
+function validateList(numeric: boolean): FieldValidator {
     return (raw) => {
         if (raw.trim() === "") return null
         if (hasStrayCommaSegments(raw)) return "remove the empty entry (stray comma)"
@@ -304,7 +304,7 @@ export function validateList(numeric: boolean): FieldValidator {
 }
 
 /** Validates a year: a positive whole number, optionally allowing the -1 "still living" sentinel. */
-export function validateYear(allow_living: boolean): FieldValidator {
+function validateYear(allow_living: boolean): FieldValidator {
     return (raw) => {
         const trimmed = raw.trim()
         if (trimmed === "") return null
@@ -320,7 +320,7 @@ export function validateYear(allow_living: boolean): FieldValidator {
  * Validates a composer death year: blank, the -1 "still living" sentinel, or a positive whole-number year
  * that is greater than the death year
  */
-export const validateDeathYear: FieldValidator = (raw, form) => {
+const validateDeathYear: FieldValidator = (raw, form) => {
     const trimmed = raw.trim()
     if (trimmed === "") return null
     if (trimmed === "-1") return null
@@ -335,7 +335,7 @@ export const validateDeathYear: FieldValidator = (raw, form) => {
 }
 
 /** Validates a rating level against an inclusive range. */
-export function validateRatingLevel(min: number, max: number): FieldValidator {
+function validateRatingLevel(min: number, max: number): FieldValidator {
     return (raw) => {
         if (raw.trim() === "") return null
         if (!isPositiveIntegerString(raw)) return `whole number ${min}–${max}`
@@ -345,22 +345,22 @@ export function validateRatingLevel(min: number, max: number): FieldValidator {
 }
 
 /** Validates a single positive-integer id reference. */
-export const validateIdField: FieldValidator = (raw) =>
+const validateIdField: FieldValidator = (raw) =>
     raw.trim() === "" || isPositiveIntegerString(raw) ? null : "enter a numeric id"
 
-export const validateEmailField: FieldValidator = (raw) =>
+const validateEmailField: FieldValidator = (raw) =>
     raw.trim() === "" || isValidEmail(raw) ? null : "enter a valid email address"
 
-export const validatePhoneField: FieldValidator = (raw) =>
+const validatePhoneField: FieldValidator = (raw) =>
     raw.trim() === "" || isValidPhone(raw) ? null : "enter a valid phone number"
 
-export const validateImageField: FieldValidator = (raw) =>
+const validateImageField: FieldValidator = (raw) =>
     raw.trim() === "" || isValidImageUrl(raw) ? null : "enter a valid URL or pick an uploaded image"
 
-export const validateRangeField: FieldValidator = (raw) =>
+const validateRangeField: FieldValidator = (raw) =>
     raw.trim() === "" || isValidPitchRange(raw) ? null : "use note-note, e.g. G3-A5"
 
-export const validatePositionField: FieldValidator = (raw) =>
+const validatePositionField: FieldValidator = (raw) =>
     raw.trim() === "" || isValidPosition(raw) ? null : "use a Roman numeral or number, e.g. VII or 7"
 
 // the URI's required shape depends on the selected URI Type (https/isbn/doi), so this reads the sibling selector

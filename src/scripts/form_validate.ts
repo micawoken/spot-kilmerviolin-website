@@ -49,7 +49,7 @@ function removeDescribedBy(control: FormControl, id: string): void {
  * per-type rendering in CompositionInfo (renderPublicationUri) and the server-side validation that
  * enforces the type/URI pairing in lib/api/d1.ts.
  */
-export const uri_type_help: Record<string, string> = {
+const uri_type_help: Record<string, string> = {
     https: "Enter a full link beginning with https://",
     isbn: "Enter the ISBN number only, without dashes or spaces.",
     doi: "Enter the DOI number (beginning with 10.), not a full URL."

@@ -37,7 +37,7 @@ import error_http from "../templates/error.html?raw"
 /**
  * Header template for raw (non-JSON) body responses, intended for file delivery
  */
-export const file_headers = {
+const file_headers = {
     "Content-Type": undefined,
     "Content-Disposition": undefined,
     "Cache-Control": undefined,
@@ -48,7 +48,7 @@ export const file_headers = {
     Vary: "Origin"
 }
 
-export const error_headers = {
+const error_headers = {
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-store, must-understand",
     Allow: "GET, OPTIONS",
@@ -59,7 +59,7 @@ export const error_headers = {
  * Applied to pages that do not need CORS requests
  *
  */
-export const preflight_closed_headers = {
+const preflight_closed_headers = {
     "Access-Control-Allow-Origin": undefined,
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Credentials": "false",
@@ -72,7 +72,7 @@ export const preflight_closed_headers = {
  * Used on non-API authenticated routes to allow credential access but not full CORS access
  * (intended for admin pages)
  */
-export const preflight_limited_headers = {
+const preflight_limited_headers = {
     "Access-Control-Allow-Origin": undefined,
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Credentials": "true",
@@ -85,7 +85,7 @@ export const preflight_limited_headers = {
  * Used on API routes to grant clients greater access to the HTTP API
  *
  */
-export const preflight_headers = {
+const preflight_headers = {
     "Access-Control-Allow-Origin": undefined, // also must be generated
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Credentials": "true",
@@ -101,7 +101,7 @@ export const preflight_headers = {
  * @returns {string} the Origin to echo (when allowlisted) or the fallback origin (WORKER_ORIGIN, this
  *   worker's own origin - see wrangler.jsonc)
  */
-export function resolveAllowedOrigin(request: Request): string {
+function resolveAllowedOrigin(request: Request): string {
     const origin = request.headers.get("Origin")
     if (origin) {
         try {
@@ -158,7 +158,7 @@ export function failsCsrfOriginCheck(request: Request): boolean {
 /**
  * The default headers applied to API responses, with some undefined values that must be generated per-request
  */
-export const API_headers = {
+const API_headers = {
     "Content-Type": "application/json",
     "Cache-Control": "private, no-store, must-understand",
     "Access-Control-Allow-Origin": undefined,
@@ -819,7 +819,7 @@ export function constructOptionsResponse(request: Request): Response {
  * @param {string} [force_comment] - a description to show instead of the code's default comment
  * @returns {Response} an HTML Response carrying the error page
  */
-export function constructErrorPage(code: keyof typeof http_codes, force_comment?: string): Response {
+function constructErrorPage(code: keyof typeof http_codes, force_comment?: string): Response {
     const { statusText, comment } = http_codes[code]
     // no request reaches this page-fallback path, so the footer renders the generic (unauthenticated,
     // UTC) variant - see the "inject when available, else generic" footer contract in errorFooterTokens
@@ -851,14 +851,14 @@ export function missingTableErrorPage(error: unknown): Response {
  *
  * @returns {Response} an HTML 503 Response with a dev-mode-specific explanation
  */
-export function devModeUnavailablePage(): Response {
+function devModeUnavailablePage(): Response {
     return constructErrorPage(
         503,
         'Cloudflare database and storage bindings are not available in local development. Use "pnpm preview" (via wrangler) to test pages that require live data.'
     )
 }
 
-export function hookSQLiteError(request: Request, error: Error): Response {
+function hookSQLiteError(request: Request, error: Error): Response {
     const [code, message] = convertSQLiteError(error)
     const forward_message = richErrors(request) ? `Database error: ${error.message}` : undefined
     if (message === null) {

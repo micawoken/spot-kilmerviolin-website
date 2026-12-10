@@ -102,7 +102,7 @@ export function RefSelect({
 
 /** A plain free-text token input - the raw view of any cell, and the fallback for a value no friendly
  * control can round-trip. */
-export function TextControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function TextControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     return <input type="text" value={value} onChange={(event) => onChange(event.target.value)} />
 }
 
@@ -111,7 +111,7 @@ export function TextControl({ value, onChange }: { value: string; onChange: (val
  * "raw CSS string" form of a JS boolean to fall back to, unlike every other control here. Row storage:
  * checked = `"true"`, unchecked = `""`.
  */
-export function CheckboxControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function CheckboxControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     return <input type="checkbox" checked={value === "true"} onChange={(event) => onChange(event.target.checked ? "true" : "")} />
 }
 
@@ -195,7 +195,7 @@ function ColorChannel({ value, onChange }: { value: string; onChange: (value: st
  * becomes a pair). `fixed`: single channel - a stored `light-dark()` there is out of step with the
  * scheme, falls back to raw text rather than dropping the dark channel. Emits a plain color when only
  * one channel is filled, so a half-authored pair never produces invalid `light-dark(x, )`. */
-export function ColorControl({
+function ColorControl({
     value,
     scheme,
     onChange
@@ -233,7 +233,7 @@ export function ColorControl({
  * to collapse to the ideal value. Otherwise: fixed size, one length control, button to make it
  * responsive. Neither falls back to raw text for a bare `calc()`; each sub-control is its own
  * `LengthControl`, so a `calc()` inside a clamp stays raw. */
-export function ClampControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function ClampControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     const clamp = parseClamp(value)
     if (clamp) {
         return (
@@ -281,7 +281,7 @@ const NEW_SHADOW_LAYER: ShadowLayer = { inset: false, x: "0", y: "1px", blur: "2
 /** A `box-shadow` builder: one row per layer (inset toggle, x/y/blur/spread, color), plus add/remove.
  * Empty or `none` starts with no layers; a value the parser can't round-trip falls back to raw text.
  * Removing every layer emits `none`. */
-export function ShadowControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function ShadowControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     let layers: ShadowLayer[]
     if (value.trim() === "") {
         layers = []
@@ -357,7 +357,7 @@ const SYSTEM_STACKS: { label: string; value: string }[] = [
 /** A `<select>` over a fixed keyword set that never rewrites an unrecognized value: out-of-set shows as
  * "(custom)" and is preserved; empty shows "— choose —". Editing an unusual value needs raw mode - the
  * dropdown covers common cases without ever clobbering one. */
-export function KeywordSelect({
+function KeywordSelect({
     value,
     options,
     onChange
@@ -383,7 +383,7 @@ export function KeywordSelect({
 /** A font-family picker: theme's web fonts + a few system stacks, plus a "Custom…" escape to a text
  * field. Stored value is the full CSS font stack; picking a web font composes `"Family", sans-serif`,
  * an unrecognized stack opens in the custom field, preserved exactly. */
-export function FamilySelect({
+function FamilySelect({
     value,
     families,
     onChange

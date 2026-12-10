@@ -32,7 +32,7 @@ import type { CropSelection } from "./image_crop"
 /**
  * The API version for this connector file
  */
-export const api_version = 1
+const api_version = 1
 
 /**
  * Internal function to generate endpoint
@@ -757,7 +757,7 @@ export async function addIdentity(
  *
  * @param operations the identity-centric operations object (see server docs)
  */
-export async function updateIdentity(operations: object): Promise<void> {
+async function updateIdentity(operations: object): Promise<void> {
     return requestVoid("updateIdentity", composeUrl("identity"), jsonInit("PATCH", operations))
 }
 
@@ -821,7 +821,7 @@ export async function updateRoles(operations: {
  *
  * @param role_map a map of identity email to the complete list of roles the user should have
  */
-export async function setRolesIdentity(role_map: Record<string, string[]>): Promise<void> {
+async function setRolesIdentity(role_map: Record<string, string[]>): Promise<void> {
     return requestVoid("setRolesIdentity", composeUrl("identity", "roles"), jsonInit("PUT", { set: role_map }))
 }
 

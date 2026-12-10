@@ -26,7 +26,7 @@
  */
 
 /** No product spec pins this number - a round default chosen to keep a page of results short. */
-export const SEARCH_PAGE_SIZE = 20
+const SEARCH_PAGE_SIZE = 20
 
 export interface PageWindow {
     /** slice bounds into the full result array, [start, end) */
@@ -39,12 +39,12 @@ export interface PageWindow {
     totalCount: number
 }
 
-export function readPage(params: URLSearchParams): number {
+function readPage(params: URLSearchParams): number {
     const raw = Number(params.get("page"))
     return Number.isInteger(raw) && raw > 0 ? raw : 1
 }
 
-export function readShowAll(params: URLSearchParams): boolean {
+function readShowAll(params: URLSearchParams): boolean {
     return params.get("perPage") === "all"
 }
 

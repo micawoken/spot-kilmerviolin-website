@@ -43,7 +43,7 @@ const supported_uri = ["https", "isbn", "doi"]
  *
  *
  */
-export const composer_interface: Record<string, FieldPair> = {
+const composer_interface: Record<string, FieldPair> = {
     name: ["string", false],
     birth_year: ["number", false],
     death_year: ["number", false],
@@ -57,7 +57,7 @@ export const composer_interface: Record<string, FieldPair> = {
 
 // class_year, major, and phases map to nullable database columns: they are optional, and
 // phases uses the nullable-array type ("number[]?") so an empty input is sent as null, not []
-export const contributor_interface_full: Record<string, FieldPair> = {
+const contributor_interface_full: Record<string, FieldPair> = {
     name: ["string", false],
     class_year: ["number", true],
     major: ["string", true],
@@ -74,7 +74,7 @@ export const contributor_interface_full: Record<string, FieldPair> = {
     admin: ["boolean", false]
 }
 
-export const contributor_interface_partial: Record<string, FieldPair> = {
+const contributor_interface_partial: Record<string, FieldPair> = {
     name: ["string", false],
     class_year: ["number", true],
     major: ["string", true],
@@ -90,7 +90,7 @@ export const contributor_interface_partial: Record<string, FieldPair> = {
 }
 
 // The self-service profile editor's field set
-export const contributor_interface_profile: Record<string, FieldPair> = {
+const contributor_interface_profile: Record<string, FieldPair> = {
     name: ["string", false],
     class_year: ["number", true],
     major: ["string", true],
@@ -101,7 +101,7 @@ export const contributor_interface_profile: Record<string, FieldPair> = {
     tags: ["string[]", true]
 }
 
-export const composition_interface: Record<string, FieldPair> = {
+const composition_interface: Record<string, FieldPair> = {
     name: ["string", false],
     composer_id: ["number", false],
     contrib_primary_1: ["number", false],
