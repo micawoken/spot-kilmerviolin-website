@@ -21,7 +21,6 @@
     "@astrojs/cloudflare": "^14.3.4",
     "@astrojs/markdoc": "^2.0.11",
     "@astrojs/react": "^7.0.1",
-    "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@emdash-cms/cloudflare": "^1.2.0",
     "@lucide/astro": "^1.54.0",
@@ -49,7 +48,6 @@
     "@types/react-dom": "^19.3.0",
     "astro": "^7.3.8",
     "emdash": "^1.2.0",
-    "he": "^2.0.0",
     "jose": "^6.2.12",
     "kysely": "^0.29.6",
     "minisearch": "^7.2.0",
@@ -60,7 +58,6 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.4.0",
     "@playwright/test": "^1.64.0",
-    "@types/he": "^1.2.3",
     "@types/node": "^26.6.5",
     "@typescript/native": "npm:typescript@^7.0.2",
     "pagefind": "^1.5.2",
