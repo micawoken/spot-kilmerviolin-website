@@ -30,7 +30,7 @@
 import { env } from "cloudflare:workers"
 import { SQLStatement } from "./sql_statement.ts"
 import { dbWriteEnabled } from "./environment.ts"
-import { CONTRIBUTOR_TABLE, COMPOSER_TABLE, COMPOSITION_TABLE, CONTACT_RESPONSE_TABLE } from "./tables.ts"
+import { CONTRIBUTOR_TABLE, COMPOSER_TABLE, COMPOSITION_TABLE } from "./tables.ts"
 
 /**
  * Schema for contributors table
@@ -46,11 +46,6 @@ export const COMPOSER: D1Schema = { db: env.DB_MAIN, ...COMPOSER_TABLE }
  * Schema for compositions table
  */
 export const COMPOSITION: D1Schema = { db: env.DB_MAIN, ...COMPOSITION_TABLE }
-
-/**
- * Schema for contact-form responses
- */
-export const CONTACT_RESPONSE: D1Schema = { db: env.DB_MAIN, ...CONTACT_RESPONSE_TABLE }
 
 /**
  * Strips a schema's protected properties (schema.protected) from a record before it leaves the server
@@ -333,18 +328,6 @@ export async function getRecordSpecificProp(schema: D1Schema, param: string, val
     return _exec(statement, [value])
 }
 
-/**
- * Delete a record by primary key (without caching or SQLStatement abstraction)
- * @param schema the D1Schema of the record being deleted
- * @param id the primary key value of the record being deleted
- * @returns a D1Result object containing the results of the deletion operation
- * @throws an error if the deletion fails
- */
-export async function deleteRecord(schema: D1Schema, id: number): Promise<D1Result> {
-    const statement = `DELETE FROM ${schema.name} WHERE ${schema.primary_key} = ?;`
-    return _exec(statement, [id.toString()])
-}
-
 // complex operations, i.e. insertion, updates, and complex selects, can only be performed using exec_stmt
 
 /**
@@ -374,73 +357,6 @@ export function recordTypeAssertComplete(
             return record as D1Composer
         case COMPOSITION:
             return record as D1Composition
-        default:
-            throw new Error("Invalid schema provided for type assertion")
-    }
-}
-
-/**
- * Provides a type assertion and key validation for a record that may be partial
- *
- * @param schema the D1Schema of the record being asserted
- * @param record the record for which type assertion is requested
- * @param validate whether to perform key validation, default true
- * @return the record with a TS type assertion, along with a boolean indicating whether the record is complete
- */
-export function recordTypeAssertPartial(
-    schema: D1Schema,
-    record: Record<string, string | number | null>,
-    validate: boolean = true
-): Partial<D1Contributor> | Partial<D1Composer> | Partial<D1Composition> {
-    if (validate) {
-        const params = new Set(schema.columns.concat(schema.repr_exclude))
-        if (Object.keys(record).some((key) => !params.has(key))) {
-            throw new Error("Record has extraneous parameters")
-        }
-    }
-    switch (schema) {
-        case CONTRIBUTOR:
-            return record as Partial<D1Contributor>
-        case COMPOSER:
-            return record as Partial<D1Composer>
-        case COMPOSITION:
-            return record as Partial<D1Composition>
-        default:
-            throw new Error("Invalid schema provided for type assertion")
-    }
-}
-
-/**
- * Provide a general type assertion for a record that may be complete or partial, with optional key validation
- *
- * @param schema the D1Schema of the record being asserted
- * @param record the record for which type assertion is requested
- * @param validate whether to perform key validation, default true
- * @returns the record with a TS type assertion, along with a boolean indicating whether the record is complete
- */
-export function recordTypeAssert(
-    schema: D1Schema,
-    record: Record<string, string | number | null>,
-    validate: boolean = true
-): [
-    D1Contributor | D1Composer | D1Composition | Partial<D1Contributor> | Partial<D1Composer> | Partial<D1Composition>,
-    boolean
-] {
-    const params = schema.columns.concat(schema.repr_exclude)
-    const args = Object.keys(record)
-    if (validate) {
-        if (args.some((key) => !params.includes(key))) {
-            throw new Error("Record has extraneous parameters")
-        }
-    }
-    const is_complete = params.every((column) => column in record)
-    switch (schema) {
-        case CONTRIBUTOR:
-            return [record as D1Contributor | Partial<D1Contributor>, is_complete]
-        case COMPOSER:
-            return [record as D1Composer | Partial<D1Composer>, is_complete]
-        case COMPOSITION:
-            return [record as D1Composition | Partial<D1Composition>, is_complete]
         default:
             throw new Error("Invalid schema provided for type assertion")
     }

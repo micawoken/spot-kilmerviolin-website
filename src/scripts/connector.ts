@@ -731,15 +731,6 @@ export async function deleteFile(key: string): Promise<void> {
 }
 
 /**
- * GET /api/v1/identity
- *
- * @returns list of user emails or undefined
- */
-export async function listIdentity(): Promise<string[] | null> {
-    return requestPayload(composeUrl("identity"), jsonInit("GET"))
-}
-
-/**
  * POST /api/v1/identity
  *
  * @param email the email to add
@@ -997,14 +988,6 @@ export async function purgeSite(): Promise<any | null> {
  */
 export async function executeCommand(commands: string[], batch: boolean = true): Promise<any> {
     return requestPayload(withOptions(composeUrl("command"), { batch }), jsonInitBulk("POST", commands))
-}
-
-/**
- * GET /api/v1/identity/self
- * Returns information about the authenticated user's identity
- */
-export async function getSelf(): Promise<Identity | null> {
-    return requestPayload(composeUrl("identity/self"), jsonInit("GET"))
 }
 
 /**

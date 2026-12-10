@@ -192,19 +192,6 @@ export const composition_csv_columns = [
     "tags"
 ]
 
-export const rating_constructor: Record<string, FieldPair> = {
-    suzuki: ["number", false],
-    nyssma: ["number", false]
-}
-
-export const pubinfo_constructor: Record<string, FieldPair> = {
-    name: ["string", false],
-    location: ["string", false],
-    year: ["number", false],
-    uri_type: ["string", false],
-    uri: ["string", false]
-}
-
 /**
  * Parses a rating member that maps to a nullable column
  *

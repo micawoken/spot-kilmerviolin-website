@@ -208,29 +208,6 @@ export function showFieldError(control: FormControl, message: string): void {
     addDescribedBy(control, error.id)
 }
 
-/**
- * Surfaces a non-blocking caution beside a control, in the same inline slot as showFieldError but styled
- * as a colored warning (.field__warning) rather than a hard error
- */
-export function showFieldWarning(control: FormControl, message: string): void {
-    let warning = control.nextElementSibling
-    if (!(warning instanceof HTMLElement && warning.classList.contains("field__warning"))) {
-        warning = document.createElement("small")
-        warning.className = "field__warning"
-        warning.setAttribute("role", "status")
-        control.insertAdjacentElement("afterend", warning)
-    }
-    warning.textContent = message
-}
-
-/** Clears any non-blocking warning previously shown on a control by showFieldWarning */
-export function clearFieldWarning(control: FormControl): void {
-    const sibling = control.nextElementSibling
-    if (sibling instanceof HTMLElement && sibling.classList.contains("field__warning")) {
-        sibling.remove()
-    }
-}
-
 /** Clears any validation hint on a control, restoring its hidden format token */
 export function clearFieldError(control: FormControl): void {
     const sibling = control.nextElementSibling

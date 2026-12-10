@@ -34,17 +34,6 @@ import { checkSQLiteErrorHook, convertSQLiteError, isMissingTableError, missingT
 // generic error HTTP
 import error_http from "../templates/error.html?raw"
 
-// headers
-
-// headers are added to static and dynamic pages through the Astro middleware at build time and at request
-
-export const static_headers = {
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "public, maxage=86400, s-maxage=604800, stale-while-revalidate=604800, must-understand",
-    Allow: "GET, OPTIONS",
-    Vary: "Origin"
-}
-
 /**
  * Header template for raw (non-JSON) body responses, intended for file delivery
  */
