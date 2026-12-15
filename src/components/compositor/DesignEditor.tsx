@@ -38,20 +38,10 @@ import { hasBlockingError, lintDesign, type LintFinding } from "../../lib/compos
 // Type-only: erased at compile, so the build-side reader module never enters this client bundle.
 import type { CollectionField } from "../../lib/build/design-api"
 import { CURRENT_SCHEMA_VERSION, migrateDesign } from "../../lib/compositor/migrations"
-import { columnsStackBreakpointCss, isTokenCatalog, tokensToCss, type TokenCatalog } from "../../lib/compositor/tokens"
+import { isTokenCatalog, type TokenCatalog } from "../../lib/compositor/tokens"
 import { cmsBoolean, type DesignDoc } from "../../lib/compositor/types"
-// Vite `?raw` yields the file's text (typed via astro/client). Injected into the canvas iframe below,
-// where host styles are not synced - so this is how compositor.css reaches the preview. stripCssComments
-// keeps the source files' dev comments out of that iframe - see lib/compositor/css.ts.
-import { stripCssComments } from "../../lib/compositor/css"
-import rawCompositorCss from "../../lib/compositor/compositor.css?raw"
-// The PagefindSearch component's shared form styles (styles/search-form.css) - same `?raw` route, since
-// a bare `@import` in compositorCss would not survive that transform.
-import rawSearchFormCss from "../../styles/search-form.css?raw"
 import { rebuildSite } from "../../scripts/connector"
-
-const compositorCss = stripCssComments(rawCompositorCss)
-const searchFormCss = stripCssComments(rawSearchFormCss)
+import { editorPreviewCss } from "./preview-css"
 
 // puck-theme.css rebinds Puck's own semantic color tokens to the app's palette (it ships no dark mode);
 // design-editor.css styles the chrome we wrap it in. Both are unlayered, so they win over Puck's
@@ -309,7 +299,8 @@ export default function DesignEditor({ id, kind = "page" }: { id: string; kind?:
         const context =
             kind === "template" ? { entry: previewEntry, fields: schemaFields ?? undefined } : undefined
         const base = buildConfig(theme, "editor", context) as unknown as Record<string, unknown>
-        const canvasCss = `${tokensToCss(theme)}\n${compositorCss}\n${searchFormCss}\n${columnsStackBreakpointCss(theme)}`
+        // Host styles are not synced into the canvas iframe, so its CSS is injected
+        const canvasCss = editorPreviewCss(theme)
         // Overrides buildConfig's own `root.render` (the flow invariant's `.cmp-root` wrapper) rather than
         // composing it - reproduce that same wrapper here so the canvas doesn't silently disagree with the
         // build about top-level stacking behavior; the injected canvas CSS sits outside it as a sibling.

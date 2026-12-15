@@ -31,15 +31,14 @@ import { errorMessage, getJson } from "../../lib/compositor/design-list"
 import { collectTokenUsage } from "../../lib/compositor/lint"
 import { migrateDesign } from "../../lib/compositor/migrations"
 import {
-    columnsStackBreakpointCss,
     isTokenCatalog,
-    tokensToCss,
     type SiteChromeRoles,
     type TokenCatalog,
     type TokenKind
 } from "../../lib/compositor/tokens"
 import { formatLightDark, parseLightDark } from "../../lib/compositor/theme-controls"
 import type { DesignDoc } from "../../lib/compositor/types"
+import { editorPreviewCss } from "./preview-css"
 import { CellControl, RefSelect, type FieldSpec } from "./ThemeEditorControls"
 import {
     BorderSwatches,
@@ -55,18 +54,6 @@ import {
 } from "./ThemePreview"
 
 import "./design-editor.css"
-// Vite `?raw` yields the file's text, same mechanism as DesignEditor.tsx's Puck canvas iframe. Styles
-// the live preview specimens below via a plain `<style>` in the admin document (admin CSP allows
-// `style-src 'self' 'unsafe-inline'`). stripCssComments keeps the source files' dev comments out of that
-// document - see lib/compositor/css.ts.
-import { stripCssComments } from "../../lib/compositor/css"
-import rawCompositorCss from "../../lib/compositor/compositor.css?raw"
-// The PagefindSearch component's shared form styles (styles/search-form.css) - same `?raw` route, since
-// a bare `@import` in compositorCss would not survive that transform.
-import rawSearchFormCss from "../../styles/search-form.css?raw"
-
-const compositorCss = stripCssComments(rawCompositorCss)
-const searchFormCss = stripCssComments(rawSearchFormCss)
 
 const DESIGN_THEME = "/_emdash/api/content/design_theme"
 
@@ -512,8 +499,7 @@ export default function ThemeEditor() {
     // current form state, not the last save.
     const previewCss = useMemo(() => {
         if (!editable) return ""
-        const catalog = toCatalog(editable)
-        return `${tokensToCss(catalog)}\n${compositorCss}\n${searchFormCss}\n${columnsStackBreakpointCss(catalog)}`
+        return editorPreviewCss(toCatalog(editable))
     }, [editable])
 
     useEffect(() => {
