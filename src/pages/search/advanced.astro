@@ -479,7 +479,7 @@ const isNounChecked = (value: string): boolean => selectedNouns.has(value)
 
                 const next = document.createElement("button")
                 next.type = "button"
-                next.textContent = "Next ->>"
+                next.textContent = "Next →"
                 next.disabled = pageWindow.page >= pageWindow.totalPages
                 next.addEventListener("click", () => navigate(withPage(currentParams, pageWindow.page + 1)))
                 nav.appendChild(next)
