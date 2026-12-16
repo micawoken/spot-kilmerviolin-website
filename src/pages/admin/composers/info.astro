@@ -105,26 +105,9 @@ const imageAlt = await resolveEntityImageAlt(
                 ) : null
             }
             <script>
-                import { getForm, genHandler, getTransactionElem } from "../../../scripts/interface"
-                import { APIOpCode } from "../../../scripts/connector"
-                import { attachKeywordSearchInline } from "../../../scripts/keyword_search"
-                const form_or_button = getForm("composer", APIOpCode.READ)
-                form_or_button.addEventListener(
-                    form_or_button instanceof HTMLFormElement ? "submit" : "click",
-                    genHandler(form_or_button, getTransactionElem(), APIOpCode.READ, "composer")
-                )
-                // keyword lookup scoped to composers; selecting a hit loads it on-page via the same READ flow as the ID entry form
-                attachKeywordSearchInline(
-                    "form-id-entry-search-input",
-                    "form-id-entry-search-button",
-                    "form-id-entry-search-results",
-                    () => "composers",
-                    (result) => {
-                        const id_input = document.getElementById("form-id-entry-id")
-                        if (id_input instanceof HTMLInputElement) id_input.value = String(result.id)
-                        form_or_button.requestSubmit()
-                    }
-                )
+                import { initEntityInfo } from "../../../scripts/entity_pages"
+
+                initEntityInfo("composer")
             </script>
         </main>
         <AdminFooter />
