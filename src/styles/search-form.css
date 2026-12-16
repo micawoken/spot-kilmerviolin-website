@@ -49,21 +49,25 @@
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
 	font-size: 1rem;
 }
-.search-form button {
-	padding: var(--dtk-chrome-vertical-space-control, var(--dtk-space-xs, 0.5rem))
-		var(--dtk-chrome-horizontal-space-control, var(--dtk-space-xs, 0.75rem));
+.search-form button,
+.search-pagination button {
 	border: var(--dtk-chrome-hairline-width, var(--dtk-border-hairline-width, 1px))
 		var(--dtk-chrome-hairline-style, var(--dtk-border-hairline-style, solid))
 		var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4)));
 	border-radius: var(--dtk-radius-sm, 0);
 	background: transparent;
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
+	cursor: pointer;
+}
+.search-form button {
+	padding: var(--dtk-chrome-vertical-space-control, var(--dtk-space-xs, 0.5rem))
+		var(--dtk-chrome-horizontal-space-control, var(--dtk-space-xs, 0.75rem));
 	/* Matches the inputs' font-size - buttons default to a smaller UA font-size than inputs, which
 	 * otherwise leaves this shorter than the bar despite identical padding/border. */
 	font-size: 1rem;
-	cursor: pointer;
 }
-.search-form button:hover {
+.search-form button:hover,
+.search-pagination button:not(:disabled):hover {
 	background: var(--dtk-chrome-footer-bg, var(--dtk-color-surface, var(--shade-1)));
 }
 
@@ -285,20 +289,10 @@
 .search-pagination button {
 	padding: var(--dtk-chrome-vertical-space-control, var(--dtk-space-xs, 0.35rem))
 		var(--dtk-chrome-horizontal-space-control, var(--dtk-space-xs, 0.6rem));
-	border: var(--dtk-chrome-hairline-width, var(--dtk-border-hairline-width, 1px))
-		var(--dtk-chrome-hairline-style, var(--dtk-border-hairline-style, solid))
-		var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4)));
-	border-radius: var(--dtk-radius-sm, 0);
-	background: transparent;
-	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
-	cursor: pointer;
 }
 .search-pagination button:disabled {
 	opacity: 0.5;
 	cursor: default;
-}
-.search-pagination button:not(:disabled):hover {
-	background: var(--dtk-chrome-footer-bg, var(--dtk-color-surface, var(--shade-1)));
 }
 
 /* One row: the page-switch link ("Advanced search ->" / "← Back to search") on the left, the jump summary
