@@ -46,6 +46,13 @@ export async function errorMessage(response: Response): Promise<string> {
     return `${response.status} ${response.statusText}`
 }
 
+/** GETs JSON from an EmDash endpoint; a failed response throws `${failLabel}: <message>`. */
+export async function getJson<T>(url: string, failLabel: string): Promise<T> {
+    const response = await fetch(url, { headers: { Accept: "application/json" } })
+    if (!response.ok) throw new Error(`${failLabel}: ${await errorMessage(response)}`)
+    return (await response.json()) as T
+}
+
 /** Fetches every item of one design collection, following EmDash's cursor pagination. */
 export async function fetchItems(endpoint: string): Promise<DesignItem[]> {
     const items: DesignItem[] = []

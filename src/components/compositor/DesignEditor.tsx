@@ -32,26 +32,16 @@ import type { Config, Data } from "@puckeditor/core"
 
 import { buildConfig, OUTLET_PROPS, RICH_TEXT_PROPS, TOKEN_PROPS } from "../../lib/compositor/catalog"
 import { designToEditorForm, editorFormToDesign } from "../../lib/compositor/convert"
-import { errorMessage } from "../../lib/compositor/design-list"
+import { errorMessage, getJson } from "../../lib/compositor/design-list"
 import { entityFields, isEntityNoun } from "../../lib/compositor/entity-fields"
 import { hasBlockingError, lintDesign, type LintFinding } from "../../lib/compositor/lint"
 // Type-only: erased at compile, so the build-side reader module never enters this client bundle.
 import type { CollectionField } from "../../lib/build/design-api"
 import { CURRENT_SCHEMA_VERSION, migrateDesign } from "../../lib/compositor/migrations"
-import { columnsStackBreakpointCss, isTokenCatalog, tokensToCss, type TokenCatalog } from "../../lib/compositor/tokens"
+import { isTokenCatalog, type TokenCatalog } from "../../lib/compositor/tokens"
 import { cmsBoolean, type DesignDoc } from "../../lib/compositor/types"
-// Vite `?raw` yields the file's text (typed via astro/client). Injected into the canvas iframe below,
-// where host styles are not synced - so this is how compositor.css reaches the preview. stripCssComments
-// keeps the source files' dev comments out of that iframe - see lib/compositor/css.ts.
-import { stripCssComments } from "../../lib/compositor/css"
-import rawCompositorCss from "../../lib/compositor/compositor.css?raw"
-// The PagefindSearch component's shared form styles (styles/search-form.css) - same `?raw` route, since
-// a bare `@import` in compositorCss would not survive that transform.
-import rawSearchFormCss from "../../styles/search-form.css?raw"
 import { rebuildSite } from "../../scripts/connector"
-
-const compositorCss = stripCssComments(rawCompositorCss)
-const searchFormCss = stripCssComments(rawSearchFormCss)
+import { editorPreviewCss } from "./preview-css"
 
 // puck-theme.css rebinds Puck's own semantic color tokens to the app's palette (it ships no dark mode);
 // design-editor.css styles the chrome we wrap it in. Both are unlayered, so they win over Puck's
@@ -110,9 +100,10 @@ interface SavePayload {
  * data only, so the editor previews against what the build will emit; a theme must be published first.
  */
 async function fetchTheme(): Promise<TokenCatalog> {
-    const response = await fetch(`${DESIGN_THEME}?limit=1`, { headers: { Accept: "application/json" } })
-    if (!response.ok) throw new Error(`Could not load the theme: ${await errorMessage(response)}`)
-    const body = (await response.json()) as { data?: { items?: Array<{ data?: Record<string, unknown> | null }> } }
+    const body = await getJson<{ data?: { items?: Array<{ data?: Record<string, unknown> | null }> } }>(
+        `${DESIGN_THEME}?limit=1`,
+        "Could not load the theme"
+    )
     const tokens = body.data?.items?.[0]?.data?.tokens
     if (!isTokenCatalog(tokens)) {
         throw new Error("No published theme was found. Create and publish a theme on the Theme page before designing.")
@@ -122,11 +113,9 @@ async function fetchTheme(): Promise<TokenCatalog> {
 
 /** Loads one design item by id (draft-overlaid for an editor-role caller) and its revision token. */
 async function fetchDesign(endpoint: string, id: string): Promise<LoadedDesign> {
-    const response = await fetch(`${endpoint}/${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } })
-    if (!response.ok) throw new Error(`Could not load the design: ${await errorMessage(response)}`)
-    const body = (await response.json()) as {
+    const body = await getJson<{
         data?: { item?: { slug?: string | null; status?: string; data?: Record<string, unknown> | null }; _rev?: string }
-    }
+    }>(`${endpoint}/${encodeURIComponent(id)}`, "Could not load the design")
     const item = body.data?.item
     if (!item) throw new Error("The design could not be found.")
     const fields = item.data ?? {}
@@ -150,13 +139,9 @@ interface EntryListItem {
 
 /** Lists entries of one collection for the preview picker (same-origin, first 100 - plenty here). */
 async function fetchEntryList(collection: string): Promise<EntryListItem[]> {
-    const response = await fetch(`/_emdash/api/content/${encodeURIComponent(collection)}?limit=100`, {
-        headers: { Accept: "application/json" }
-    })
-    if (!response.ok) throw new Error(`Could not list ${collection}: ${await errorMessage(response)}`)
-    const body = (await response.json()) as {
+    const body = await getJson<{
         data?: { items?: Array<{ id?: string; slug?: string | null; data?: Record<string, unknown> | null }> }
-    }
+    }>(`/_emdash/api/content/${encodeURIComponent(collection)}?limit=100`, `Could not list ${collection}`)
     const entries: EntryListItem[] = []
     for (const item of body.data?.items ?? []) {
         if (typeof item.id !== "string") continue
@@ -171,22 +156,19 @@ async function fetchEntryList(collection: string): Promise<EntryListItem[]> {
 
 /** Fetches one entry draft-overlaid (editor-role GET) and returns its raw field record. */
 async function fetchEntryFields(collection: string, entryId: string): Promise<Record<string, unknown>> {
-    const response = await fetch(
+    const body = await getJson<{ data?: { item?: { data?: Record<string, unknown> | null } } }>(
         `/_emdash/api/content/${encodeURIComponent(collection)}/${encodeURIComponent(entryId)}`,
-        { headers: { Accept: "application/json" } }
+        "Could not load the preview entry"
     )
-    if (!response.ok) throw new Error(`Could not load the preview entry: ${await errorMessage(response)}`)
-    const body = (await response.json()) as { data?: { item?: { data?: Record<string, unknown> | null } } }
     return body.data?.item?.data ?? {}
 }
 
 /** Fetches one collection's live field schema for the outlet field pickers (same shape as design-api's). */
 async function fetchSchemaFields(collection: string): Promise<CollectionField[]> {
-    const response = await fetch(`/_emdash/api/schema/collections/${encodeURIComponent(collection)}/fields`, {
-        headers: { Accept: "application/json" }
-    })
-    if (!response.ok) throw new Error(`Could not load the ${collection} schema: ${await errorMessage(response)}`)
-    const body = (await response.json()) as { data?: { items?: Array<Record<string, unknown>> } }
+    const body = await getJson<{ data?: { items?: Array<Record<string, unknown>> } }>(
+        `/_emdash/api/schema/collections/${encodeURIComponent(collection)}/fields`,
+        `Could not load the ${collection} schema`
+    )
     const fields: CollectionField[] = []
     for (const item of body.data?.items ?? []) {
         if (typeof item.slug !== "string" || typeof item.type !== "string") continue
@@ -317,7 +299,8 @@ export default function DesignEditor({ id, kind = "page" }: { id: string; kind?:
         const context =
             kind === "template" ? { entry: previewEntry, fields: schemaFields ?? undefined } : undefined
         const base = buildConfig(theme, "editor", context) as unknown as Record<string, unknown>
-        const canvasCss = `${tokensToCss(theme)}\n${compositorCss}\n${searchFormCss}\n${columnsStackBreakpointCss(theme)}`
+        // Host styles are not synced into the canvas iframe, so its CSS is injected
+        const canvasCss = editorPreviewCss(theme)
         // Overrides buildConfig's own `root.render` (the flow invariant's `.cmp-root` wrapper) rather than
         // composing it - reproduce that same wrapper here so the canvas doesn't silently disagree with the
         // build about top-level stacking behavior; the injected canvas CSS sits outside it as a sibling.

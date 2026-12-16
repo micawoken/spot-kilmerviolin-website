@@ -343,6 +343,65 @@ function _invalidateTableCaches(ctx: ExecutionContext, tableName: string): void 
 }
 
 /**
+ * Formats a complete API record into its table's D1 row shape
+ *
+ * @throws an error if the schema is not one of the entity tables
+ */
+function _toD1Entry(schema: D1Schema, record: Contributor | Composition | Composer) {
+    switch (schema) {
+        case CONTRIBUTOR:
+            return formatContribToD1(record as Contributor)
+        case COMPOSER:
+            return formatCompToD1(record as Composer)
+        case COMPOSITION:
+            return formatWorkToD1(record as Composition)
+        default:
+            throw new Error("Invalid schema")
+    }
+}
+
+/**
+ * Formats a partial API record into its table's partial D1 row shape
+ *
+ * @throws an error if the schema is not one of the entity tables
+ */
+function _toD1EntryPartial(schema: D1Schema, record: Partial<Contributor | Composition | Composer>) {
+    switch (schema) {
+        case CONTRIBUTOR:
+            return formatContribToD1Partial(record as Partial<Contributor> & { id: number })
+        case COMPOSER:
+            return formatCompToD1Partial(record as Partial<Composer> & { id: number })
+        case COMPOSITION:
+            return formatWorkToD1Partial(record as Partial<Composition> & { id: number })
+        default:
+            throw new Error("Invalid schema")
+    }
+}
+
+/**
+ * Returns the converter from a full D1 row to its API record type, without key validation
+ *
+ * @throws an error if the schema is not one of the entity tables
+ */
+function _rowConverter(
+    schema: D1Schema
+): (row: Record<string, string | number | null>) => ContributorRecord | ComposerRecord | CompositionRecord {
+    switch (schema) {
+        case CONTRIBUTOR:
+            return (row) =>
+                formatContribFromD1(recordTypeAssertComplete(schema, row, false) as D1Contributor) as ContributorRecord
+        case COMPOSER:
+            return (row) =>
+                formatCompFromD1(recordTypeAssertComplete(schema, row, false) as D1Composer) as ComposerRecord
+        case COMPOSITION:
+            return (row) =>
+                formatWorkFromD1(recordTypeAssertComplete(schema, row, false) as D1Composition) as CompositionRecord
+        default:
+            throw new Error("Invalid schema")
+    }
+}
+
+/**
  * Internal function to add a new record to the database, with type assertion and cache management
  *
  * @param ctx the Cloudflare Worker ExecutionContext
@@ -357,21 +416,7 @@ export async function _addPrimitive(
     record: Contributor | Composition | Composer
 ): Promise<number> {
     const stmt = new SQLStatement(schema, "INSERT", schema.name) // new record insertion uses all columns since none are specified
-    let entry
-    switch (schema) {
-        case CONTRIBUTOR:
-            entry = formatContribToD1(record as Contributor)
-            break
-        case COMPOSER:
-            entry = formatCompToD1(record as Composer)
-            break
-        case COMPOSITION:
-            entry = formatWorkToD1(record as Composition)
-            break
-        default:
-            throw new Error("Invalid schema")
-    }
-    stmt.addValueGroup(entry)
+    stmt.addValueGroup(_toD1Entry(schema, record))
     stmt.voidValue(0, schema.primary_key)
     // entry_date (creation) and change_date (last-modified) are managed here, not from caller input;
     // on insert both are stamped with the same instant since creation is also the first modification
@@ -404,21 +449,7 @@ export async function _addPrimitiveBatch(
     const now = Date.now()
     const stmts = records.map((record) => {
         const stmt = new SQLStatement(schema, "INSERT", schema.name)
-        let entry
-        switch (schema) {
-            case CONTRIBUTOR:
-                entry = formatContribToD1(record as Contributor)
-                break
-            case COMPOSER:
-                entry = formatCompToD1(record as Composer)
-                break
-            case COMPOSITION:
-                entry = formatWorkToD1(record as Composition)
-                break
-            default:
-                throw new Error("Invalid schema")
-        }
-        stmt.addValueGroup(entry)
+        stmt.addValueGroup(_toD1Entry(schema, record))
         stmt.voidValue(0, schema.primary_key)
         stmt.editValue(0, "entry_date", now)
         stmt.editValue(0, "change_date", now)
@@ -506,20 +537,7 @@ export async function _updatePrimitive(
     record: Contributor | Composition | Composer
 ): Promise<null> {
     const stmt = new SQLStatement(schema, "UPDATE", schema.name)
-    let entry
-    switch (schema) {
-        case CONTRIBUTOR:
-            entry = formatContribToD1(record as Contributor)
-            break
-        case COMPOSER:
-            entry = formatCompToD1(record as Composer)
-            break
-        case COMPOSITION:
-            entry = formatWorkToD1(record as Composition)
-            break
-        default:
-            throw new Error("Invalid schema")
-    }
+    const entry = _toD1Entry(schema, record)
     stmt.addColumns(schema.columns.filter((col) => col !== schema.primary_key && !schema.repr_exclude.includes(col))) // exclude primary key and hidden meta columns (entry_date, change_date) from update
     stmt.addValueGroup(entry, [schema.primary_key, ...schema.repr_exclude]) // exclude primary key and hidden meta columns; change_date is restamped below, entry_date is preserved
     // change_date tracks the last modification, so it is stamped here on every update (entry_date is left untouched)
@@ -549,21 +567,7 @@ export async function _updatePrimitivePartial(
     allowProtected: boolean = false
 ): Promise<null> {
     const stmt = new SQLStatement(schema, "UPDATE", schema.name)
-
-    let entry
-    switch (schema) {
-        case CONTRIBUTOR:
-            entry = formatContribToD1Partial(record as Partial<Contributor> & { id: number })
-            break
-        case COMPOSER:
-            entry = formatCompToD1Partial(record as Partial<Composer> & { id: number })
-            break
-        case COMPOSITION:
-            entry = formatWorkToD1Partial(record as Partial<Composition> & { id: number })
-            break
-        default:
-            throw new Error("Invalid schema")
-    }
+    const entry = _toD1EntryPartial(schema, record)
     const cleanEntry = Object.fromEntries(Object.entries(entry).filter(([_, value]) => value !== undefined)) as Record<
         string,
         string | number | null
@@ -649,26 +653,7 @@ export async function _getWrapper(
     if (result === null) {
         return null
     }
-    let output
-    // type assertion validation is disabled since the get wrapper is used during full record queries
-    switch (schema) {
-        case CONTRIBUTOR:
-            output = formatContribFromD1(
-                recordTypeAssertComplete(schema, result, false) as D1Contributor
-            ) as ContributorRecord
-            break
-        case COMPOSER:
-            output = formatCompFromD1(recordTypeAssertComplete(schema, result, false) as D1Composer) as ComposerRecord
-            break
-        case COMPOSITION:
-            output = formatWorkFromD1(
-                recordTypeAssertComplete(schema, result, false) as D1Composition
-            ) as CompositionRecord
-            break
-        default:
-            throw new Error("Invalid schema")
-    }
-    return output
+    return _rowConverter(schema)(result)
 }
 
 /**
@@ -687,31 +672,7 @@ export async function _listWrapper(
     if (result === null) {
         return null
     }
-    let output
-    switch (schema) {
-        case CONTRIBUTOR:
-            output = result.map(
-                (row) =>
-                    formatContribFromD1(
-                        recordTypeAssertComplete(schema, row, false) as D1Contributor
-                    ) as ContributorRecord
-            )
-            break
-        case COMPOSER:
-            output = result.map(
-                (row) => formatCompFromD1(recordTypeAssertComplete(schema, row, false) as D1Composer) as ComposerRecord
-            )
-            break
-        case COMPOSITION:
-            output = result.map(
-                (row) =>
-                    formatWorkFromD1(recordTypeAssertComplete(schema, row, false) as D1Composition) as CompositionRecord
-            )
-            break
-        default:
-            throw new Error("Invalid schema")
-    }
-    return output
+    return result.map(_rowConverter(schema)) as ContributorRecord[] | ComposerRecord[] | CompositionRecord[]
 }
 
 /** Normalizes a name (+ optional discriminator, e.g. a composer's role) for case-insensitive,

@@ -28,7 +28,7 @@
 /// <reference path="../src/lib/api/types.d.ts" />
 
 import { describe, it, expect, beforeAll } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 
 import { exec_string, exec_stmt_batch, COMPOSER } from "../src/lib/api/d1.ts"
 import { _stateTypeAssertCompleteComposition } from "../src/lib/api/composition.ts"
@@ -114,12 +114,6 @@ change_date INTEGER NOT NULL
 
 const composition_unique_index = `CREATE UNIQUE INDEX IF NOT EXISTS idx_compositions_composer_name_part ON compositions (composer_id, name, COALESCE(part, ''));`
 
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 function makeComposer(name: string): Composer {
     return {
