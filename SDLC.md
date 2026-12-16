@@ -17,7 +17,9 @@ Non-trivial work should have a design plan written covering the scope, assumptio
 
 ## 3. Branching
 
-- `main` is the branch used by Worker Builds for continuous deployment. The `staging-preview` check (`.github/workflows/staging.yaml`) is the continuous integration check run on every pull request into main. Unless bypassed by an admin, it must succeed before a merge is allowed.
+- `main` is the integration branch. Merging into it deploys nothing. The `ci` check (`.github/workflows/ci.yaml`) runs on every pull request into main. Unless bypassed by an admin, it must succeed before a merge is allowed.
+- `production` is the branch Worker Builds deploys. Only the release workflow (section 8) moves it, and only by fast-forwarding it to a commit on `main`.
+- `staging` is the branch Worker Builds builds as the `staging` Worker Preview. Only the release workflow moves it, to the release candidate. Nothing is merged into `production` or `staging`, and neither is ever branched from.
 - Feature branches are the preferred method of introducing new features. Feature branches should be single-scope/single-feature and branch off from main.
 - Branch names are descriptive kebab-case (e.g. `a11y-wcag-aa-fixes`, `refactor/split-long-files`).
 - Delete branches after merge, locally and on `origin`. Once in a while, prune stale branches both locally and at origin.
@@ -55,18 +57,27 @@ The AI-assisted code policy in CONTRIBUTORS.md applies to all maintainers regard
 
 ## 7. CI gate (automatic, required)
 
-The staging gate `staging.yaml` runs on every pull request into `main`. It verifies code formatting, runs type-checking, runs the test suite, runs the build, and performs a deployment to the staging Worker. The gate must pass before GitHub permits the branch to be merged. If any sub-step of the check fails, the entire check fails.
+The CI gate `ci.yaml` runs on every pull request into `main`. It verifies code formatting, runs the test suite, runs the build, runs type-checking, and validates the Worker config with `wrangler deploy --dry-run`. It deploys nothing and holds no Cloudflare credentials, so concurrent pull requests cannot interfere with each other. The gate must pass before GitHub permits the branch to be merged. If any sub-step of the check fails, the entire check fails.
 
-## 8. Merge and deploy
+## 8. Merge, release, and deploy
 
-When the staging checks pass, a feature branch can be merged into main. Upon merge, Cloudflare Worker Builds picks up the event and triggers continuous deployment. This is one of the two triggers for CD - the other is the user-triggered deploy hook (stored as a Worker secret), fired when database or CMS content has been updated for publication.
+When the CI gate passes, a feature branch can be merged into main. Merging does not deploy. Releasing is a separate, manual step that ships everything on `main` up to the chosen commit:
+
+1. **Start the release**: run the `Release` workflow (`.github/workflows/release.yaml`) from `main`, optionally with a commit SHA (default: the tip of `main`). The workflow rejects a commit that is not on `main` or that does not contain the current `production`.
+2. **Stage**: the workflow moves `staging` to the commit. Worker Builds builds it as the `staging` Worker Preview, using the same build variables as production. The run summary lists the commits since production.
+3. **Verify**: check the Preview build in the Cloudflare dashboard and review the Preview URL. The Preview is bound to separate staging D1, KV and R2 resources and has no secrets, so admin, API and contact routes do not work there: it shows the public site only. Its prerendered pages are built from production content.
+4. **Promote**: approve the `promote` job (the `production` GitHub environment requires a reviewer). The workflow fast-forwards `production` to the commit, and Worker Builds deploys it. To abandon a candidate, reject the job instead.
+
+The other deploy trigger is the user-triggered deploy hook (stored as a Worker secret), fired when database or CMS content has been updated for publication. It rebuilds `production`, so a content republish never ships unreleased code from `main`.
+
+`wrangler.jsonc`'s `previews` block must declare every var and binding the production config does, because Previews inherit none. `tests/config/wrangler-previews.test.ts` enforces this, and also checks that Previews never bind production resources.
 
 ## 9. Rollback and incident response
 
 If an issue is discovered in a recent deployment:
 1. **Roll back the deployment**: perform a rollback using the Cloudflare dashboard (Workers & Pages -> the Worker -> Deployments -> select the last known-good deployment -> roll back) or via `wrangler rollback`
-2. **Fix `main`**: revert the bad commit using `git revert`, and merge it in using a PR.
-3. **Fix the problem**: fix the problem in a new feature branch, and merge it in using a PR.
+2. **Fix `main`**: revert the bad commit using `git revert`, merge it in using a PR, and release it (section 8). Until then, `production` still points at the bad commit, so a deploy hook rebuild would redeploy it: do not republish content until the revert is released.
+3. **Fix the problem**: fix the problem in a new feature branch, merge it in using a PR, and release it.
 
 Note: changes to the D1 database schema are reverted differently:
 - Use Cloudflare D1 Time Travel to revert the database to the last version pre-migration, or
@@ -88,5 +99,6 @@ Incidents are currently discovered by human interaction, not automatically.
 ## 12. Known gaps / open items
 
 - The CI gate (section 7) does not include automated browser testing or the compositor routing gate. An automated Playwright test could close this gap.
+- The release workflow does not wait for the `staging` Preview build: the reviewer checks it in the Cloudflare dashboard before approving the promotion.
 - There is no automated way to review the site post-deploy or detect a bad deployment, let alone implement a fix.
 - Rate-limit denials, authorization denials, and capacity rejections emit no application security event or counter, so there is nothing to alert on beyond generic platform telemetry. A small privacy-safe security event schema would close this.
