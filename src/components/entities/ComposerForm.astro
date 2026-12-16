@@ -30,6 +30,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
+import EditTarget from "./EditTarget.astro"
+import RequiredMark from "./RequiredMark.astro"
 import { citationsToTextarea } from "../../scripts/citations"
 import { isSentinelComposerName } from "../../lib/api/composer_sentinel"
 
@@ -55,11 +57,7 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
             <fieldset>
                 <legend>
                     Name
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composers-name" class="sr-only">
@@ -72,23 +70,14 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                         required={required}
                         value={composer?.name ?? ""}
                     />
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composers-name-edittarget" name="name-edittarget" />
-                            <label for="form-composers-name-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="name" /> : null}
                 </div>
             </fieldset>
 
             <fieldset>
                 <legend>
                     Role
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composers-role" class="sr-only">
@@ -111,23 +100,14 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                             Editor
                         </option>
                     </select>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composers-role-edittarget" name="role-edittarget" />
-                            <label for="form-composers-role-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="role" /> : null}
                 </div>
             </fieldset>
 
             <fieldset>
                 <legend>
                     Country
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composers-country" class="sr-only">
@@ -145,23 +125,14 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                     <small id="form-composers-country-help" class="general-infohelp field__inline-help">
                         ISO 3166-1 alpha-2 code or country name
                     </small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composers-country-edittarget" name="country-edittarget" />
-                            <label for="form-composers-country-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="country" /> : null}
                 </div>
             </fieldset>
 
             <fieldset>
                 <legend>
                     Birth Year
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composers-birth_year" class="sr-only">
@@ -174,27 +145,14 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                         required={required}
                         value={composer?.birth_year ?? ""}
                     />
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composers-birth_year-edittarget"
-                                name="birth_year-edittarget"
-                            />
-                            <label for="form-composers-birth_year-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="birth_year" /> : null}
                 </div>
             </fieldset>
 
             <fieldset>
                 <legend>
                     Death Year
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composers-death_year" class="sr-only">
@@ -210,16 +168,7 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                     <small class="general-infohelp field__inline-help">
                         enter <code>-1</code> if living
                     </small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composers-death_year-edittarget"
-                                name="death_year-edittarget"
-                            />
-                            <label for="form-composers-death_year-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="death_year" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -234,10 +183,7 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                 <textarea id="form-composers-bio" name="bio">{composer?.bio ?? ""}</textarea>
                 {patch ? (
                     <div class="field__row field__row--textarea">
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composers-bio-edittarget" name="bio-edittarget" />
-                            <label for="form-composers-bio-edittarget">Edit this field</label>
-                        </span>
+                        <EditTarget form="form-composers" param="bio" />
                     </div>
                 ) : null}
             </fieldset>
@@ -252,12 +198,7 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                     <small class="general-infohelp field__inline-help">
                         Enter an <code>https</code> image address, or use an <a href="/admin/files">uploaded file</a>.
                     </small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composers-image-edittarget" name="image-edittarget" />
-                            <label for="form-composers-image-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="image" /> : null}
                 </div>
                 <div class="searchhelper" id="form-composers-imagepicker">
                     <label for="form-composers-imagepicker-input">
@@ -290,12 +231,7 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                         value={composer?.tags ?? ""}
                     />
                     <small class="general-infohelp field__inline-help">comma-separated, no spaces</small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composers-tags-edittarget" name="tags-edittarget" />
-                            <label for="form-composers-tags-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="tags" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -317,26 +253,14 @@ const isSentinel = composer !== null && isSentinelComposerName(composer.name)
                         one per line, as <code>Source Name: value</code>, where value is an https link, a DOI, or an
                         ISBN
                     </small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composers-citations-edittarget"
-                                name="citations-edittarget"
-                            />
-                            <label for="form-composers-citations-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composers" param="citations" /> : null}
                 </div>
             </fieldset>
         </div>
 
         {required ? (
             <p class="field__required-note">
-                <span class="field__required" aria-hidden="true">
-                    *
-                </span>{" "}
-                indicates a required field
+                <RequiredMark /> indicates a required field
             </p>
         ) : null}
 
