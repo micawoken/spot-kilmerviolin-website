@@ -91,13 +91,11 @@ export function renderPagination(
     if (!showingAll) {
         const label = document.createElement("span")
         label.textContent = `Page ${page} of ${totalPages}`
-        nav.append(
-            pagingButton("← Previous", () => goTo(withPage(params, page - 1)), page <= 1),
-            label,
-            pagingButton("Next →", () => goTo(withPage(params, page + 1)), page >= totalPages)
-        )
+        nav.appendChild(pagingButton("← Previous", () => goTo(withPage(params, page - 1)), page <= 1))
+        nav.appendChild(label)
+        nav.appendChild(pagingButton("Next →", () => goTo(withPage(params, page + 1)), page >= totalPages))
     }
-    nav.append(
+    nav.appendChild(
         pagingButton(showingAll ? "Show paginated" : `Show all ${totalCount}`, () =>
             goTo(showingAll ? withPage(params, 1) : withShowAll(params))
         )
