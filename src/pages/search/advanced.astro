@@ -262,36 +262,10 @@ const isNounChecked = (value: string): boolean => selectedNouns.has(value)
 </style>
 
 <script>
-    import { matchesFacets, parseFacetParams, validateFacetCriteria, type FacetEntry } from "../../lib/search/facets"
+    import { matchesFacets, parseFacetParams, validateFacetCriteria } from "../../lib/search/facets"
     import { clearJumpLink, renderJumpLink } from "../../lib/search/jump"
-    import {
-        computePageWindow,
-        dedupeByUrl,
-        normalizeUrl,
-        withPage,
-        withShowAll,
-        type PageWindow
-    } from "../../lib/search/pagination"
-
-    let pagefind: PagefindApi | null = null
-    async function loadPagefind(): Promise<PagefindApi> {
-        if (!pagefind) {
-            const pagefindPath = "/pagefind/pagefind.js"
-            const mod = (await import(/* @vite-ignore */ pagefindPath)) as PagefindApi
-            await mod.init()
-            pagefind = mod
-        }
-        return pagefind
-    }
-
-    let facetsCache: FacetEntry[] | null = null
-    async function loadFacets(): Promise<FacetEntry[]> {
-        if (!facetsCache) {
-            const response = await fetch("/search/advanced/db-search-index.json")
-            facetsCache = response.ok ? ((await response.json()) as FacetEntry[]) : []
-        }
-        return facetsCache
-    }
+    import { computePageWindow, dedupeByUrl, normalizeUrl } from "../../lib/search/pagination"
+    import { loadFacets, loadPagefind, pageStatusText, renderPagination } from "../../lib/search/results"
 
     function hasAnyValue(params: URLSearchParams): boolean {
         for (const [key, value] of params.entries()) {
@@ -343,12 +317,6 @@ const isNounChecked = (value: string): boolean => selectedNouns.has(value)
             item.appendChild(excerpt)
         }
         list.appendChild(item)
-    }
-
-    function pageStatusText(pageWindow: PageWindow): string {
-        const noun = pageWindow.totalCount === 1 ? "result" : "results"
-        if (pageWindow.showingAll) return `${pageWindow.totalCount} ${noun}`
-        return `${pageWindow.start + 1}–${pageWindow.end} of ${pageWindow.totalCount} ${noun}`
     }
 
     interface ResultItem {
@@ -460,40 +428,6 @@ const isNounChecked = (value: string): boolean => selectedNouns.has(value)
             void runSearch(params)
         }
 
-        function renderPagination(pageWindow: PageWindow, currentParams: URLSearchParams): void {
-            paginationEl.replaceChildren()
-            if (pageWindow.totalPages <= 1 && pageWindow.showingAll) return
-            const nav = document.createElement("div")
-            nav.className = "search-pagination"
-            if (!pageWindow.showingAll) {
-                const prev = document.createElement("button")
-                prev.type = "button"
-                prev.textContent = "← Previous"
-                prev.disabled = pageWindow.page <= 1
-                prev.addEventListener("click", () => navigate(withPage(currentParams, pageWindow.page - 1)))
-                nav.appendChild(prev)
-
-                const label = document.createElement("span")
-                label.textContent = `Page ${pageWindow.page} of ${pageWindow.totalPages}`
-                nav.appendChild(label)
-
-                const next = document.createElement("button")
-                next.type = "button"
-                next.textContent = "Next →"
-                next.disabled = pageWindow.page >= pageWindow.totalPages
-                next.addEventListener("click", () => navigate(withPage(currentParams, pageWindow.page + 1)))
-                nav.appendChild(next)
-            }
-            const toggle = document.createElement("button")
-            toggle.type = "button"
-            toggle.textContent = pageWindow.showingAll ? "Show paginated" : `Show all ${pageWindow.totalCount}`
-            toggle.addEventListener("click", () => {
-                navigate(pageWindow.showingAll ? withPage(currentParams, 1) : withShowAll(currentParams))
-            })
-            nav.appendChild(toggle)
-            paginationEl.appendChild(nav)
-        }
-
         async function runSearch(params: URLSearchParams): Promise<void> {
             resultsEl.replaceChildren()
             paginationEl.replaceChildren()
@@ -555,7 +489,7 @@ const isNounChecked = (value: string): boolean => selectedNouns.has(value)
                 for (const item of items.slice(pageWindow.start, pageWindow.end)) {
                     renderEntry(resultsEl, item.url, item.title, item.subtitle, item.excerptHtml)
                 }
-                renderPagination(pageWindow, params)
+                renderPagination(paginationEl, pageWindow, params, navigate)
             } catch {
                 // Most likely cause: opened via `astro dev`, which never runs Pagefind (see search.astro).
                 statusEl.textContent = "Search is unavailable right now."
