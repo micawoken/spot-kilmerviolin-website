@@ -1,0 +1,51 @@
+name: CI
+# Required status check on main. Verifies a PR without deploying anything, so concurrent PRs cannot
+# interfere with each other and the job never needs Cloudflare credentials. Deploys happen only through
+# release.yaml.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# Cancel a superseded run when new commits arrive
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Actions are pinned to full commit SHAs, not mutable tags; .github/dependabot.yml moves them forward
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm run format:check
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Build Astro site
+        run: pnpm run build
+
+      - name: Type check
+        # tsc must run after the build so .astro/types.d.ts exists
+        run: pnpm exec tsc
+
+      - name: Validate Worker config
+        run: pnpm exec wrangler deploy --dry-run
