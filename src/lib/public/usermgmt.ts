@@ -511,7 +511,7 @@ function isChangeableProperty(property: string): boolean {
  * @param {string | number | null} value The new value for the property
  * @throws {Error} if property is not a writable (non-authentication, non-authorization) Contributor column
  */
-export async function changeProperty(
+async function changeProperty(
     ctx: ExecutionContext,
     id: number,
     property: keyof Omit<Contributor, "id" | "identity_email" | "roles" | "active" | "admin">,
@@ -549,7 +549,7 @@ export async function emailToId(email: string): Promise<number | null> {
  * @returns the identity email corresponding to the contributor ID, or null if not found
  * @throws if the lookup fails, so a caller syncing Access never mistakes an outage for a missing record
  */
-export async function idToEmail(id: number): Promise<string | null> {
+async function idToEmail(id: number): Promise<string | null> {
     const contrib_data = await getRecord(CONTRIBUTOR, id)
     if (contrib_data.results.length === 0) {
         return null

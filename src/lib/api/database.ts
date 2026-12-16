@@ -343,20 +343,6 @@ function _invalidateTableCaches(ctx: ExecutionContext, tableName: string): void 
 }
 
 /**
- * Exported interface to execute a SQLStatement with the caching context
- *
- * @see _exec_wrap for full details
- *
- * @param {SQLStatement} stmt the SQLStatement to execute
- * @param {ExecutionContext} ctx the Cloudflare Worker ExecutionContext
- * @return {Promise<ExecResult>} the output
- *
- */
-export async function run_stmt(stmt: SQLStatement, ctx: ExecutionContext): Promise<ExecResult> {
-    return await _exec_wrap(stmt, ctx)
-}
-
-/**
  * Internal function to add a new record to the database, with type assertion and cache management
  *
  * @param ctx the Cloudflare Worker ExecutionContext

@@ -232,7 +232,7 @@ export function normalizeSlug(slug: string | null): string | null {
 /**
  * Reads an EmDash `reference` field as the referenced item's id
  */
-export function normalizeReference(value: unknown): string | null {
+function normalizeReference(value: unknown): string | null {
     if (typeof value !== "string") return null
     const trimmed = value.trim()
     return trimmed ? trimmed : null

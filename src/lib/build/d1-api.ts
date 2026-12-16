@@ -76,7 +76,7 @@ function getConfig(): BuildApiConfig | null {
  * How long a single query may wait before the build gives up. Sized as a conventional REST timeout -
  * see the module header for why this is deliberately NOT emdash-api.ts's 75s cold-start figure.
  */
-export const BUILD_API_READ_TIMEOUT_MS = 20_000
+const BUILD_API_READ_TIMEOUT_MS = 20_000
 
 /** Total attempts per query (one initial + two retries), for transient failures only (see isRetryable). */
 const READ_ATTEMPTS = 3

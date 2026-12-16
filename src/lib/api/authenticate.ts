@@ -219,21 +219,3 @@ export async function isServiceTokenJWT(token: string, aud: string): Promise<boo
         return false
     }
 }
-
-/**
- * Validates the nbf and exp claims
- *
- * @param {BaseIdentity} result - the result of JWT validation, which includes nbf and exp claims if they were provided in the JWT
- * @returns {boolean} true if the current time is within the nbf and exp window, or if neither claim is provided;
- */
-export function canUse(result: BaseIdentity): boolean {
-    // validates if the authentication result is usable in the current context
-    if ("nbf" in result && "exp" in result) {
-        const current_time: number = Math.floor(Date.now() / 1000) // in seconds since epoch
-        if (current_time < result.nbf || current_time > result.exp) {
-            return false
-        }
-    }
-    // as noted earlier, time may not advance during execution of a Cloudflare Worker isolate
-    return true
-}

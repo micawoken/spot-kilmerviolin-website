@@ -233,7 +233,7 @@ const KIND_SEGMENT: Record<TokenKind, string> = {
 /**
  * Token names are kebab-case slugs
  */
-export const TOKEN_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const TOKEN_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Whether a string is a valid kebab-case token name (see TOKEN_NAME_PATTERN). */
 export function isValidTokenName(name: string): boolean {
