@@ -69,41 +69,20 @@ export const prerender = false
             </p>
             <script>
                 import { deleteIdentity } from "../../../scripts/connector"
-                import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
-                import { attachFormValidation, validateFormFields } from "../../../scripts/form_validate"
+                import { initFormAction, textField } from "../../../scripts/form_action"
 
                 const form = document.getElementById("iam-form-remove") as HTMLFormElement
-                const message = getTransactionElem()
 
-                // live inline email validation, mirroring the entity forms
-                attachFormValidation(form)
-
-                form.addEventListener("submit", async (evt: Event) => {
-                    evt.preventDefault()
-                    // submit gate: reject a malformed email with an inline hint before confirming or sending
-                    if (!validateFormFields(form)) {
-                        message.textContent = "Please correct the highlighted fields and try again."
-                        return
-                    }
-                    const form_data = new FormData(form)
-                    const email = String(form_data.get("email") ?? "")
-                    if (!confirm(`Are you sure you want to remove access for ${email}?`)) {
-                        return
-                    }
-                    message.textContent = "Processing request..."
-                    disableInput(form)
-                    try {
+                initFormAction(form, {
+                    precheck: (data) =>
+                        confirm(`Are you sure you want to remove access for ${textField(data, "email")}?`),
+                    run: async (data) => {
+                        const email = textField(data, "email")
                         if (!email) {
                             throw new Error("An email address is required")
                         }
-                        const autodeactivation = form_data.get("autodeactivation") === "on"
-                        await deleteIdentity(email, autodeactivation)
-                        message.textContent = `Request succeeded: removed user ${email}`
-                    } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                        console.error(error)
-                    } finally {
-                        enableInput(form)
+                        await deleteIdentity(email, data.get("autodeactivation") === "on")
+                        return `Request succeeded: removed user ${email}`
                     }
                 })
             </script>
