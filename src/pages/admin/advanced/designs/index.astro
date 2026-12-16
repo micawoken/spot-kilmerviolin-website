@@ -108,6 +108,7 @@ if (denied) {
             <script>
                 // A real module import forces Astro to emit this as an external hashed module (never inlined),
                 // which the admin CSP (script-src 'self') permits
+                import { errorMessage } from "../../../../scripts/common"
                 import { formatTimestamp } from "../../../../scripts/format"
                 import { emptyDesignDoc } from "../../../../lib/compositor/migrations"
                 import {
@@ -173,9 +174,7 @@ if (denied) {
                         renderDesigns(await fetchItems(CONTENT_ENDPOINT))
                     } catch (error) {
                         listStatus.dataset.state = "error"
-                        listStatus.textContent = `Could not load designs: ${
-                            error instanceof Error ? error.message : String(error)
-                        }`
+                        listStatus.textContent = `Could not load designs: ${errorMessage(error)}`
                         console.error(error)
                     }
                 }
@@ -225,9 +224,7 @@ if (denied) {
                         // navigation happens on success; leave the button disabled while it unloads
                     } catch (error) {
                         createStatus.dataset.state = "error"
-                        createStatus.textContent = `Could not create the design: ${
-                            error instanceof Error ? error.message : String(error)
-                        }`
+                        createStatus.textContent = `Could not create the design: ${errorMessage(error)}`
                         console.error(error)
                         createButton.disabled = false
                     }

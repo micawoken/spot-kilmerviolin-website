@@ -91,6 +91,7 @@ const is_admin = Astro.locals.identity?.admin === true
             </p>
             <p id="rebuild-outcome" role="status" aria-live="polite" aria-atomic="true"></p>
             <script>
+                import { errorMessage } from "../../../scripts/common"
                 import { rebuildSite, getSite } from "../../../scripts/connector"
                 import { getTransactionElem } from "../../../scripts/interface"
                 import { rebuildState, rebuildStatusMessage } from "../../../scripts/rebuild_status"
@@ -225,7 +226,7 @@ const is_admin = Astro.locals.identity?.admin === true
                             trigger = Date.now()
                             await loadSiteInfo()
                         } catch (error) {
-                            message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
+                            message.textContent = `Error: ${errorMessage(error)}`
                             console.error(error)
                             button.disabled = false
                         }

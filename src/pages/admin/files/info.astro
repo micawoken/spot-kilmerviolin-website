@@ -144,6 +144,7 @@ function formatBytes(bytes: number): string {
         )
     }
     <script>
+        import { errorMessage } from "../../../scripts/common"
         import { attachFileSearch } from "../../../scripts/file_picker"
         import { updateFileAlt } from "../../../scripts/connector"
 
@@ -181,7 +182,7 @@ function formatBytes(bytes: number): string {
                     await updateFileAlt(key, alt)
                     alt_status.textContent = "Saved."
                 } catch (error) {
-                    alt_status.textContent = `Save failed: ${error instanceof Error ? error.message : String(error)}`
+                    alt_status.textContent = `Save failed: ${errorMessage(error)}`
                     console.error(error)
                 }
             })
