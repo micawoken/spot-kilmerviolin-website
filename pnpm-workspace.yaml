@@ -10,7 +10,5 @@ minimumReleaseAge: 10080
 
 overrides:
   undici: ^7.30.1
-  # vite 8.3.4's rolldown breaks the prerender worker on @astrojs/cloudflare 14.3.x's older workerd
-  vite: 8.3.0
   # emdash pins its own pm version; two copies split tiptap's types
   "@tiptap/pm": 3.35.2
