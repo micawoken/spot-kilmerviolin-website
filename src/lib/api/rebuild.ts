@@ -56,9 +56,26 @@ export const ADMIN_REBUILD_OVERRIDE_COOLDOWN_SEC = 180
  */
 const REBUILD_TRIGGER_KEY = "rebuild:last_trigger_ms"
 
+/**
+ * Seconds the trigger record is kept; long enough to report a rebuild that never went live
+ */
+const REBUILD_TRIGGER_TTL_SEC = 24 * 60 * 60
+
 /** Seconds in the applicable cooldown window. */
 function cooldownSeconds(elevated: boolean): number {
     return elevated ? ADMIN_REBUILD_OVERRIDE_COOLDOWN_SEC : Number(env.REBUILD_COOLDOWN_SEC)
+}
+
+/**
+ * Returns when a rebuild was last triggered, if within the last day; a failed deploy hook clears the record
+ *
+ * @returns {Promise<number | null>} epoch milliseconds of the trigger, null if none is recorded, or NaN
+ *   if the record is unreadable
+ * @throws {Error} when the trigger record cannot be read
+ */
+export async function lastRebuildTrigger(): Promise<number | null> {
+    const raw = await env.KV_DB_CACHE.get(REBUILD_TRIGGER_KEY)
+    return raw === null ? null : Number(raw)
 }
 
 /**
@@ -74,8 +91,7 @@ export async function rebuildCooldownRemaining(elevated: boolean = false): Promi
     const now = Date.now()
 
     // A missing key legitimately means "no recent trigger"
-    const raw = await env.KV_DB_CACHE.get(REBUILD_TRIGGER_KEY)
-    const last_trigger = raw === null ? 0 : Number(raw)
+    const last_trigger = (await lastRebuildTrigger()) ?? 0
     const trigger_remaining = isNaN(last_trigger) ? cooldown_ms : last_trigger + cooldown_ms - now
 
     // Secondary floor: the running version's own build time
@@ -101,7 +117,7 @@ export default async function rebuild(elevated: boolean = false) {
     }
     // Record the trigger BEFORE calling the hook. The key outlives the longest window, so an elevated
     // rebuild still holds back the next standard one
-    const ttl_sec = Math.max(cooldownSeconds(false), cooldownSeconds(true)) + 60
+    const ttl_sec = Math.max(cooldownSeconds(false), cooldownSeconds(true), REBUILD_TRIGGER_TTL_SEC) + 60
     await env.KV_DB_CACHE.put(REBUILD_TRIGGER_KEY, String(Date.now()), { expirationTtl: ttl_sec })
     try {
         // purge the D1 read cache so the build pulls fresh data instead of stale cache-api/KV entries

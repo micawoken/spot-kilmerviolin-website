@@ -76,16 +76,6 @@ export async function getObject(key: string): Promise<R2ObjectBody | null> {
 }
 
 /**
- * Reads an object's metadata without its body
- *
- * @param {string} key - the object key
- * @returns {Promise<R2Object | null>} the object metadata, or null if it does not exist
- */
-export async function headObject(key: string): Promise<R2Object | null> {
-    return await env.R2_FILES.head(key)
-}
-
-/**
  * Writes an object to the bucket, enforcing the storage-capacity ceiling
  *
  * @param key - the object key to write

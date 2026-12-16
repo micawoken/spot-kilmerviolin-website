@@ -30,13 +30,14 @@ import { auth_check } from "../../../lib/public/authservice"
 import { constructResponse, constructResponseErrorHook } from "../../../lib/api/http"
 import { parseAPIRequest } from "../../../lib/api/common"
 import verinfo from "../../../lib/api/verinfo"
-import rebuild, { RebuildCooldownError } from "../../../lib/api/rebuild"
+import rebuild, { lastRebuildTrigger, RebuildCooldownError } from "../../../lib/api/rebuild"
 import { purgeCacheAll } from "../../../lib/api/database"
 import { detectEnvironment } from "../../../lib/api/environment"
 
 /**
  * GET /api/v1/site
- * Returns information about the current worker build, including build timestamp, build ID, and git tag (if available)
+ * Returns information about the current worker build, including build timestamp, build ID, and git tag (if available),
+ * and last_rebuild_trigger: when a rebuild was last triggered within the past day (ISO 8601), or null
  *
  * Permissions required: none
  *
@@ -54,8 +55,9 @@ export const GET: APIRoute = async (context): Promise<Response> => {
         return auth_response
     }
     try {
-        const data = verinfo(request)
-        return constructResponse(request, data, 200)
+        const trigger = await lastRebuildTrigger()
+        const last_rebuild_trigger = trigger === null || isNaN(trigger) ? null : new Date(trigger).toISOString()
+        return constructResponse(request, { ...verinfo(request), last_rebuild_trigger }, 200)
     } catch (error) {
         return constructResponseErrorHook(request, error, 500, "Failed to retrieve build information")
     }

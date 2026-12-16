@@ -89,12 +89,16 @@ const is_admin = Astro.locals.identity?.admin === true
             <p id="transaction-status" role="status" aria-live="polite" aria-atomic="true">
                 Your request status will show here after you press "Rebuild site".
             </p>
+            <p id="rebuild-outcome" role="status" aria-live="polite" aria-atomic="true"></p>
             <script>
                 import { rebuildSite, getSite } from "../../../scripts/connector"
                 import { getTransactionElem } from "../../../scripts/interface"
+                import { rebuildState, rebuildStatusMessage } from "../../../scripts/rebuild_status"
 
                 const button = document.getElementById("site-rebuild-button") as HTMLButtonElement
                 const message = getTransactionElem()
+                const outcome = document.getElementById("rebuild-outcome") as HTMLParagraphElement
+                const POLL_MS = 30_000
                 // absent entirely for a non-admin (see is_admin in the frontmatter); the server independently
                 // re-checks admin status on the elevate query parameter, so this checkbox is a UI convenience only
                 const overrideCheckbox = document.getElementById(
@@ -123,11 +127,14 @@ const is_admin = Astro.locals.identity?.admin === true
                     return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`
                 }
 
+                let cooldownTimer: number | undefined
+
                 /**
                  * Re-evaluates the cooldown: disables the button and shows the remaining wait while it is active,
                  * re-enabling it once the window elapses
                  */
                 function refreshCooldown(): void {
+                    window.clearTimeout(cooldownTimer)
                     const overridden = overrideCheckbox?.checked === true
                     const effectiveAllowedAt = overridden ? overrideAllowedAt : allowedAt
                     const remaining = Math.ceil((effectiveAllowedAt - Date.now()) / 1000)
@@ -136,11 +143,55 @@ const is_admin = Astro.locals.identity?.admin === true
                         message.textContent = overridden
                             ? `Too soon since the last rebuild. With the admin override, you can rebuild again in ${formatWait(remaining)}.`
                             : `Too soon since the last rebuild. You can rebuild again in ${formatWait(remaining)}.`
-                        window.setTimeout(refreshCooldown, 1000)
+                        cooldownTimer = window.setTimeout(refreshCooldown, 1000)
                     } else {
                         button.disabled = false
                         message.textContent = `Your request status will show here after you press "Rebuild site".`
                     }
+                }
+
+                let built = NaN
+                let trigger: number | null = null
+                let pollTimer: number | undefined
+                let cooldownSec = NaN
+                let overrideCooldownSec = NaN
+
+                /**
+                 * Shows whether the last rebuild has gone live, re-reading build info while it is pending
+                 */
+                function renderOutcome(): void {
+                    const state = rebuildState(trigger, built, Date.now())
+                    outcome.textContent = rebuildStatusMessage(state, trigger, built)
+                    window.clearTimeout(pollTimer)
+                    if (state === "pending") {
+                        pollTimer = window.setTimeout(loadSiteInfo, POLL_MS)
+                    }
+                }
+
+                /**
+                 * Reads the live build's timestamp, the last trigger and the cooldowns, then updates the page
+                 */
+                async function loadSiteInfo(): Promise<void> {
+                    try {
+                        const info = await getSite()
+                        built = info?.timestamp ? Date.parse(info.timestamp) : NaN
+                        trigger = info?.last_rebuild_trigger ? Date.parse(info.last_rebuild_trigger) : null
+                        cooldownSec = Number(info?.settings?.rebuild_cooldown_sec)
+                        overrideCooldownSec = Number(info?.settings?.admin_rebuild_cooldown_sec)
+                    } catch (error) {
+                        // a failure to read build info should not block manual rebuilds; the server still enforces the cooldown
+                        console.error(error)
+                    }
+                    // the server's window runs from the later of the live build and the last trigger
+                    const since = Math.max(isNaN(built) ? 0 : built, trigger ?? 0)
+                    if (since > 0 && !isNaN(cooldownSec)) {
+                        allowedAt = since + cooldownSec * 1000
+                    }
+                    if (since > 0 && !isNaN(overrideCooldownSec)) {
+                        overrideAllowedAt = since + overrideCooldownSec * 1000
+                    }
+                    refreshCooldown()
+                    renderOutcome()
                 }
 
                 if (isDevelopment()) {
@@ -148,23 +199,7 @@ const is_admin = Astro.locals.identity?.admin === true
                     button.disabled = true
                     message.textContent = "Site rebuild is disabled in the development environment."
                 } else {
-                    // On load, read the current build's timestamp and cooldowns to gate the button before any click.
-                    try {
-                        const info = await getSite()
-                        const built = info?.timestamp ? Date.parse(info.timestamp) : NaN
-                        const cooldownSec = Number(info?.settings?.rebuild_cooldown_sec)
-                        const overrideCooldownSec = Number(info?.settings?.admin_rebuild_cooldown_sec)
-                        if (!isNaN(built) && !isNaN(cooldownSec)) {
-                            allowedAt = built + cooldownSec * 1000
-                        }
-                        if (!isNaN(built) && !isNaN(overrideCooldownSec)) {
-                            overrideAllowedAt = built + overrideCooldownSec * 1000
-                        }
-                        refreshCooldown()
-                    } catch (error) {
-                        // a failure to read build info should not block manual rebuilds; the server still enforces the cooldown
-                        console.error(error)
-                    }
+                    await loadSiteInfo()
 
                     // toggling the checkbox switches which cooldown gates the button, so re-evaluate immediately
                     overrideCheckbox?.addEventListener("change", refreshCooldown)
@@ -186,12 +221,12 @@ const is_admin = Astro.locals.identity?.admin === true
                         button.disabled = true
                         try {
                             await rebuildSite(overridden)
-                            message.textContent =
-                                "Request succeeded: rebuild triggered. The new build will be live in a few minutes."
+                            // kept if the follow-up read fails; loadSiteInfo sets the button and message
+                            trigger = Date.now()
+                            await loadSiteInfo()
                         } catch (error) {
                             message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
                             console.error(error)
-                        } finally {
                             button.disabled = false
                         }
                     })

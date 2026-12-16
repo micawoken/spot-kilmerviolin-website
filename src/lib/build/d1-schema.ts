@@ -60,7 +60,7 @@ export function redactProtected(schema: BuildD1Schema, record: object): Record<s
 /**
  * Tag value that excludes an otherwise-valid contributor record from prerendering
  */
-export const CONTRIBUTOR_HIDDEN_TAG = "hidden"
+const CONTRIBUTOR_HIDDEN_TAG = "hidden"
 
 /** Whether a contributor record is tagged to be excluded from prerendering (see {@link CONTRIBUTOR_HIDDEN_TAG}). */
 export function isHiddenContributor(record: ContributorRecord): boolean {

@@ -284,7 +284,7 @@ export async function populateInfo(
     document.getElementById(`generic-result-${type_name}`)?.classList.remove("hidden")
 }
 
-export async function clearInfo(noun: keyof typeof interface_data): Promise<void> {
+async function clearInfo(noun: keyof typeof interface_data): Promise<void> {
     const type_name = interface_data[noun].name
     const table = document.getElementById(`generic-result-${type_name}`)
     if (table) {
@@ -854,7 +854,7 @@ function _attachNextTask(
     message.appendChild(next_task_link_text)
 }
 
-export async function attachNextTask(
+async function attachNextTask(
     form: HTMLFormElement,
     message: Element,
     exec_mode: APIOpCode,
