@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      checks: read
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
     steps:
@@ -61,6 +62,27 @@ jobs:
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Require a passing CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        # CI runs on PR heads, so a merge commit counts as tested only if its tree matches the PR head's
+        run: |
+          set -euo pipefail
+          tree="$(git rev-parse "$SHA^{tree}")"
+          passed=""
+          for commit in "$SHA" $(git rev-parse --verify --quiet "$SHA^2" || true); do
+            [ "$(git rev-parse "$commit^{tree}")" = "$tree" ] || continue
+            conclusion="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?check_name=ci" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // "none"')"
+            echo "$commit: ci $conclusion"
+            if [ "$conclusion" = "success" ]; then passed="$commit"; fi
+          done
+          if [ -z "$passed" ]; then
+            echo "::error::$SHA has no successful ci run for its exact contents; release a commit whose PR was up to date with main when merged"
+            exit 1
+          fi
 
       - name: Move staging to the release commit
         env:

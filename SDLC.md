@@ -63,7 +63,7 @@ The CI gate `ci.yaml` runs on every pull request into `main`. It verifies code f
 
 When the CI gate passes, a feature branch can be merged into main. Merging does not deploy. Releasing is a separate, manual step that ships everything on `main` up to the chosen commit:
 
-1. **Start the release**: run the `Release` workflow (`.github/workflows/release.yaml`) from `main`, optionally with a commit SHA (default: the tip of `main`). The workflow rejects a commit that is not on `main` or that does not contain the current `production`.
+1. **Start the release**: run the `Release` workflow (`.github/workflows/release.yaml`) from `main`, optionally with a commit SHA (default: the tip of `main`). The workflow rejects a commit that is not on `main`, that does not contain the current `production`, or whose exact contents have not passed the CI gate. The gate runs on pull request heads, so update a pull request with `main` and merge it with a merge commit; otherwise its merge cannot be released.
 2. **Stage**: the workflow moves `staging` to the commit. Worker Builds builds it as the `staging` Worker Preview, using the same build variables as production. The run summary lists the commits since production.
 3. **Verify**: check the Preview build in the Cloudflare dashboard and review the Preview URL. The Preview is bound to separate staging D1, KV and R2 resources and has no secrets, so admin, API and contact routes do not work there: it shows the public site only. Its prerendered pages are built from production content.
 4. **Promote**: approve the `promote` job (the `production` GitHub environment requires a reviewer). The workflow fast-forwards `production` to the commit, and Worker Builds deploys it. To abandon a candidate, reject the job instead.
