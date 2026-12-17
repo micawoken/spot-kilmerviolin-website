@@ -271,11 +271,11 @@ export async function activateUser(ctx: ExecutionContext, id: number): Promise<v
 /**
  * Deactivates a contributor record and revokes its API tokens, removing add and edit permissions except
  * edits to the user's own public profile
- * This does not affect Access authentication. Administrators keep admin authority while they remain in
- * Access, but lose their API tokens
+ * This does not affect Access authentication. An administrator's authority is suspended until reactivation
  *
  * @param {ExecutionContext} ctx The Cloudflare Workers execution context
  * @param {number} id The id of the user to be deactivated
+ * @throws LastAdminError if the user is the last active administrator
  */
 export async function deactivateUser(ctx: ExecutionContext, id: number): Promise<void> {
     // allowProtected: see activateUser. Callers are the admin-only DELETE /api/v1/identity/activation, the
@@ -312,7 +312,7 @@ export async function demoteUser(ctx: ExecutionContext, id: number): Promise<voi
  * @param {number} id the id of the contributor to be fetched
  * @returns the contributor record, formatted as a ContributorRecord
  */
-async function fetcher(id: number): Promise<ContributorRecord> {
+export async function getUserRecord(id: number): Promise<ContributorRecord> {
     try {
         const record_primitive = await getRecord(CONTRIBUTOR, id)
         if (record_primitive.results.length === 0) {
@@ -338,7 +338,7 @@ async function fetcher(id: number): Promise<ContributorRecord> {
  * @param {string} role The role to be assigned to the user
  */
 export async function assignRole(ctx: ExecutionContext, id: number, role: string): Promise<void> {
-    const record = await fetcher(id)
+    const record = await getUserRecord(id)
     const current_roles = record.roles
     if (current_roles.includes(role)) {
         // role is already assigned
@@ -359,7 +359,7 @@ export async function assignRole(ctx: ExecutionContext, id: number, role: string
  * @param {string} role The role to be removed from the user
  */
 export async function removeRole(ctx: ExecutionContext, id: number, role: string): Promise<void> {
-    const record = await fetcher(id)
+    const record = await getUserRecord(id)
     if (!record.roles.includes(role)) {
         // role is not assigned
         return
@@ -465,7 +465,7 @@ export async function writeWithLoginEmail(
  * @param {string} new_email The new email address for the user
  */
 export async function changeLoginEmail(ctx: ExecutionContext, id: number, new_email: string): Promise<void> {
-    const record = await fetcher(id)
+    const record = await getUserRecord(id)
     const old_email = record.identity_email
     // update contributor data
     await _changeLoginEmail(ctx, id, old_email, new_email)

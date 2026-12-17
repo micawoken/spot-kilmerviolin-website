@@ -22,6 +22,8 @@ Only accounts that are active can contribute to the project, including creating/
 
 Accounts can be activated or deactivated with the relevant links by supplying their login emails. **To perform these operations, you must have user management permissions or be an administrator.**
 
+Deactivating an administrator suspends their administrator permissions until another administrator reactivates them. It can take up to a minute to apply everywhere. The last active administrator cannot be deactivated.
+
 ## Administrator Status
 Administrators are granted system control of the database. This includes, but is not limited to:
 1. Access to the database terminal;

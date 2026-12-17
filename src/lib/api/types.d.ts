@@ -294,7 +294,7 @@ interface Identity extends BaseIdentity {
      */
     readonly id: number // the contributor ID stored in the identity record, used to provide authorization for contribution edits
     /**
-     * Whether the user is an admin
+     * Whether the user is an admin; false while the Contributor record is inactive
      */
     readonly admin: boolean // if set, bypasses the id check for editing and enables full access to the identity endpoint
     /**

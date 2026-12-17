@@ -32,6 +32,7 @@ import { constructResponse, constructResponseErrorHook } from "../../../../lib/a
 import { finishUser, changeLoginEmail, deactivateUser } from "../../../../lib/public/usermgmt"
 import { _stateTypeAssertPartialContributor } from "../../../../lib/api/contributor"
 import { isValidEmail } from "../../../../lib/api/validation"
+import { LastAdminError } from "../../../../lib/api/db_contributor"
 import { isFallbackEmail } from "../../../../lib/api/fallback"
 import { authEnabled } from "../../../../lib/api/environment"
 
@@ -229,6 +230,9 @@ export const DELETE: APIRoute = async (context): Promise<Response> => {
         await deactivateUser(locals.cfContext, locals.identity.id)
         return constructResponse(request, null, 200)
     } catch (error) {
+        if (error instanceof LastAdminError) {
+            return constructResponse(request, null, 409, error.message)
+        }
         return constructResponseErrorHook(request, error, 500, "Failed to deactivate your account")
     }
 }

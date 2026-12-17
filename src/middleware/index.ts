@@ -33,6 +33,7 @@ import { requestContext } from "./context"
 import { preflight } from "./preflight"
 import { identity } from "./identity"
 import { emdashAccess } from "./emdash_access"
+import { emdashBlockedRoutes } from "./emdash_blocked_routes"
 import { emdashMediaCapacity } from "./emdash_media_capacity"
 import { rateLimitIp, rateLimitUser } from "./ratelimit"
 import { securityHeaders } from "./headers"
@@ -43,6 +44,7 @@ export const onRequest = sequence(
     requestContext,
     preflight,
     rateLimitIp,
+    emdashBlockedRoutes,
     identity,
     emdashAccess,
     emdashMediaCapacity,
