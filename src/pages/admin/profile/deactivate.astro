@@ -56,7 +56,7 @@ const has_record = identity?.id !== undefined && identity?.id !== null
         has_record ? (
             <>
                 <p class="general-infohelp">Deactivating your account marks your contributor record inactive. You can still sign in, but you will no longer be able to make contributions.</p>
-                <p class="general-warning">You cannot reactivate your own account once deactivated: an administrator, or a user with the <code>userenroll</code> role, must reactivate it for you.</p>
+                <p class="general-warning">You cannot reactivate your own account once deactivated: an administrator, or a user with the <code>userenroll</code> role, must reactivate it for you. Only an administrator can reactivate an administrator's account.</p>
                 <div class="generic-form">
                     <form id="profile-form-deactivate" class="generic-form">
                         <fieldset>

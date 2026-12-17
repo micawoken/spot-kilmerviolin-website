@@ -94,6 +94,25 @@ describe("last-admin guard", () => {
         expect(await isAdmin(b)).toBe(true)
     })
 
+    it("refuses to deactivate the last active admin, and does not count inactive admins", async () => {
+        const b = (await exec_string("SELECT contributor_id AS id FROM contributors WHERE name = 'admin-b'"))
+            .results[0] as { id: number }
+        const c = await withCtx((ctx) => addContributor(ctx, makeContributor("admin-c", true)))
+        await withCtx((ctx) => updateContributorPartial(ctx, c, { active: false }, true))
+
+        await expect(withCtx((ctx) => updateContributorPartial(ctx, b.id, { active: false }, true))).rejects.toThrow(
+            LastAdminError
+        )
+        await expect(
+            withCtx((ctx) => updateContributor(ctx, b.id, { ...makeContributor("admin-b", true), active: false }))
+        ).rejects.toThrow(LastAdminError)
+        await expect(withCtx((ctx) => updateContributorPartial(ctx, b.id, { admin: false }, true))).rejects.toThrow(
+            LastAdminError
+        )
+        // the inactive admin holds no authority, so removing it is safe
+        await withCtx((ctx) => deleteContributor(ctx, c))
+    })
+
     it("does not block writes that leave admin untouched or target a non-admin", async () => {
         const user = await withCtx((ctx) => addContributor(ctx, makeContributor("plain-user", false)))
         await withCtx((ctx) => updateContributorPartial(ctx, user, { bio: "hi" }))
