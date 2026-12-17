@@ -74,7 +74,7 @@ if (self_id !== null && self_id !== undefined) {
     {
         contributor_data ? (
             <>
-                <p class="general-infohelp">Edit your personal information below. To change your sign-in email, use <a href="/admin/profile/reset_login">Change sign-in email</a>.</p>
+                <p class="general-infohelp">Edit your personal information below. {identity?.admin ? <>To change your sign-in email, use <a href="/admin/profile/reset_login">Change sign-in email</a>.</> : "To change your sign-in email, ask an administrator."}</p>
                 <p class="general-warning">Everything below will be published on the public website, except authorization-related data.</p>
                 <ContributorForm profile={true} required={true} contributor={contributor_data} />
                 <p id="transaction-status" role="status" aria-live="polite" aria-atomic="true">Your request status will show here after you press "Submit".</p>

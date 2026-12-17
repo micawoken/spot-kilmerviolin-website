@@ -100,8 +100,12 @@ export const ADMIN_PAGE_STRUCTURE: Record<string, AdminPageNode> = {
     composers: { children: { import: { access: { kind: "admin" } } } },
     contributors: { children: { import: { access: { kind: "admin" } } } },
     works: { children: { import: { access: { kind: "admin" } } } },
-    // the profile pages (view, edit, change sign-in email) are self-service
-    profile: { access: { kind: "any" } },
+    // the profile pages (view, edit, deactivate) are self-service
+    profile: {
+        access: { kind: "any" },
+        // maps to PATCH /api/v1/identity/self, which requires admin
+        children: { reset_login: { access: { kind: "admin" } } }
+    },
     // site policy pages are always accessible
     "terms-of-use": { access: { kind: "any" } },
     "privacy-policy": { access: { kind: "any" } },
