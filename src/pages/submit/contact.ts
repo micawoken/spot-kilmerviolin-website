@@ -138,7 +138,7 @@ function submitResponse(request: Request, json: boolean, status: ContactResponse
         status,
         headers: {
             "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "private, no-store, must-understand",
+            "Cache-Control": "private, no-store",
             "Content-Security-Policy":
                 "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "Referrer-Policy": "no-referrer",

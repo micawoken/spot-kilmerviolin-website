@@ -51,7 +51,7 @@ const file_headers = {
 
 const error_headers = {
     "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store, must-understand",
+    "Cache-Control": "no-store",
     Allow: "GET, OPTIONS",
     Vary: "Origin"
 }
@@ -161,7 +161,7 @@ export function failsCsrfOriginCheck(request: Request): boolean {
  */
 const API_headers = {
     "Content-Type": "application/json",
-    "Cache-Control": "private, no-store, must-understand",
+    "Cache-Control": "private, no-store",
     "Access-Control-Allow-Origin": undefined,
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Credentials": "true",

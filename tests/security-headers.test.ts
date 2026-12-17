@@ -14,7 +14,7 @@ vi.mock("../src/lib/api/environment", async (importOriginal) => {
 })
 
 import { PUBLIC_CSP, securityHeaders } from "../src/middleware/headers"
-import { constructFileResponse } from "../src/lib/api/http"
+import { constructFileResponse, constructResponse } from "../src/lib/api/http"
 
 type Context = Parameters<MiddlewareHandler>[0]
 
@@ -53,6 +53,12 @@ describe("securityHeaders", () => {
         expect(csp).toContain("frame-ancestors 'none'")
         expect(headers.get("Cache-Control")).toContain("max-age=60")
         expect(headers.get("X-Frame-Options")).toBe("DENY")
+    })
+
+    it("keeps API replies out of every cache", async () => {
+        const request = new Request("https://kilmer.example/api/v1/works")
+        const headers = await run("/api/v1/works", constructResponse(request, [], 200))
+        expect(headers.get("Cache-Control")).toBe("private, no-store")
     })
 
     it("keeps a stricter referrer policy set by the route", async () => {
