@@ -109,6 +109,7 @@ export const prerender = false
                 <pre id="advanced-command-raw" class="command__raw hidden"></pre>
             </div>
             <script>
+                import { errorMessage } from "../../../scripts/common"
                 import { executeCommand } from "../../../scripts/connector"
                 import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
 
@@ -423,7 +424,7 @@ export const prerender = false
                         try {
                             formatted_container.appendChild(buildAllFormatted(result))
                         } catch (format_error) {
-                            const reason = format_error instanceof Error ? format_error.message : String(format_error)
+                            const reason = errorMessage(format_error)
                             format_note.textContent = `Could not render the formatted view (${reason}); showing the raw JSON response instead.`
                             format_note.classList.remove("hidden")
                             default_view = "raw"
@@ -432,7 +433,7 @@ export const prerender = false
                         output.classList.remove("hidden")
                         showView(default_view)
                     } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
+                        message.textContent = `Error: ${errorMessage(error)}`
                         console.error(error)
                     } finally {
                         enableInput(form)

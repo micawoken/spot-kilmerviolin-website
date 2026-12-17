@@ -31,6 +31,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
+import EditTarget from "./EditTarget.astro"
+import RequiredMark from "./RequiredMark.astro"
 import { WorkType, Key } from "../../lib/api/common"
 import { citationsToTextarea } from "../../scripts/citations"
 
@@ -66,11 +68,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
             <fieldset>
                 <legend>
                     Name
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composition-name" class="sr-only">
@@ -83,12 +81,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         required={required}
                         value={composition?.name ?? ""}
                     />
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-name-edittarget" name="name-edittarget" />
-                            <label for="form-composition-name-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="name" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -98,11 +91,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
             <fieldset>
                 <legend>
                     Composer
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composition-composer_id" class="sr-only">
@@ -119,16 +108,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         value={composition?.composer_id ?? ""}
                     />
                     <small class="general-infohelp field__inline-help">numeric ID</small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-composer_id-edittarget"
-                                name="composer_id-edittarget"
-                            />
-                            <label for="form-composition-composer_id-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="composer_id" /> : null}
                 </div>
                 <div class="searchhelper">
                     <label for="form-composition-searchhelper-composer_id-input">
@@ -157,16 +137,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         value={joined(composition?.author_secondary)}
                     />
                     <small class="general-infohelp field__inline-help">comma-separated IDs</small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-author_secondary-edittarget"
-                                name="author_secondary-edittarget"
-                            />
-                            <label for="form-composition-author_secondary-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="author_secondary" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -184,14 +155,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 >{composition?.notes_historical ?? ""}</textarea>
                 {patch ? (
                     <div class="field__row field__row--textarea">
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-notes_historical-edittarget"
-                                name="notes_historical-edittarget"
-                            />
-                            <label for="form-composition-notes_historical-edittarget">Edit this field</label>
-                        </span>
+                        <EditTarget form="form-composition" param="notes_historical" />
                     </div>
                 ) : null}
             </fieldset>
@@ -207,14 +171,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 >{composition?.notes_pedagogical ?? ""}</textarea>
                 {patch ? (
                     <div class="field__row field__row--textarea">
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-notes_pedagogical-edittarget"
-                                name="notes_pedagogical-edittarget"
-                            />
-                            <label for="form-composition-notes_pedagogical-edittarget">Edit this field</label>
-                        </span>
+                        <EditTarget form="form-composition" param="notes_pedagogical" />
                     </div>
                 ) : null}
             </fieldset>
@@ -230,14 +187,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 >{composition?.notes_other ?? ""}</textarea>
                 {patch ? (
                     <div class="field__row field__row--textarea">
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-notes_other-edittarget"
-                                name="notes_other-edittarget"
-                            />
-                            <label for="form-composition-notes_other-edittarget">Edit this field</label>
-                        </span>
+                        <EditTarget form="form-composition" param="notes_other" />
                     </div>
                 ) : null}
             </fieldset>
@@ -248,11 +198,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
             <fieldset>
                 <legend>
                     Composition Type
-                    {required ? (
-                        <span class="field__required" aria-hidden="true">
-                            *
-                        </span>
-                    ) : null}
+                    {required ? <RequiredMark /> : null}
                 </legend>
                 <div class="field__row">
                     <label for="form-composition-type" class="sr-only">
@@ -265,12 +211,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                             </option>
                         ))}
                     </select>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-type-edittarget" name="type-edittarget" />
-                            <label for="form-composition-type-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="type" /> : null}
                 </div>
             </fieldset>
 
@@ -281,12 +222,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         Part
                     </label>
                     <input type="text" id="form-composition-part" name="part" value={composition?.part ?? ""} />
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-part-edittarget" name="part-edittarget" />
-                            <label for="form-composition-part-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="part" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -309,12 +245,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                             </option>
                         ))}
                     </select>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-key-edittarget" name="key-edittarget" />
-                            <label for="form-composition-key-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="key" /> : null}
                 </div>
             </fieldset>
 
@@ -325,12 +256,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         Range
                     </label>
                     <input type="text" id="form-composition-range" name="range" value={composition?.range ?? ""} />
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-range-edittarget" name="range-edittarget" />
-                            <label for="form-composition-range-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="range" /> : null}
                 </div>
             </fieldset>
 
@@ -346,16 +272,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         name="position_highest"
                         value={composition?.position_highest ?? ""}
                     />
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-position_highest-edittarget"
-                                name="position_highest-edittarget"
-                            />
-                            <label for="form-composition-position_highest-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="position_highest" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -388,10 +305,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 </div>
                 {patch ? (
                     <div class="field__row field__row--textarea">
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-rating-edittarget" name="rating-edittarget" />
-                            <label for="form-composition-rating-edittarget">Edit the rating</label>
-                        </span>
+                        <EditTarget form="form-composition" param="rating" label="Edit the rating" />
                     </div>
                 ) : null}
             </fieldset>
@@ -465,16 +379,11 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 </div>
                 {patch ? (
                     <div class="field__row field__row--textarea">
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-publication_info-edittarget"
-                                name="publication_info-edittarget"
-                            />
-                            <label for="form-composition-publication_info-edittarget">
-                                Edit the publication information
-                            </label>
-                        </span>
+                        <EditTarget
+                            form="form-composition"
+                            param="publication_info"
+                            label="Edit the publication information"
+                        />
                     </div>
                 ) : null}
             </fieldset>
@@ -500,16 +409,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                             value={!patch && self_id !== null ? self_id : (composition?.contrib_primary_1 ?? "")}
                         />
                         <small class="general-infohelp field__inline-help">numeric ID</small>
-                        {patch ? (
-                            <span class="field__edittarget">
-                                <input
-                                    type="checkbox"
-                                    id="form-composition-contrib_primary_1-edittarget"
-                                    name="contrib_primary_1-edittarget"
-                                />
-                                <label for="form-composition-contrib_primary_1-edittarget">Edit this field</label>
-                            </span>
-                        ) : null}
+                        {patch ? <EditTarget form="form-composition" param="contrib_primary_1" /> : null}
                     </div>
                     <div class="searchhelper">
                         <label for="form-composition-searchhelper-contrib_primary_1-input">
@@ -538,16 +438,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                             value={joined(composition?.contrib_addl)}
                         />
                         <small class="general-infohelp field__inline-help">comma-separated IDs</small>
-                        {patch ? (
-                            <span class="field__edittarget">
-                                <input
-                                    type="checkbox"
-                                    id="form-composition-contrib_addl-edittarget"
-                                    name="contrib_addl-edittarget"
-                                />
-                                <label for="form-composition-contrib_addl-edittarget">Edit this field</label>
-                            </span>
-                        ) : null}
+                        {patch ? <EditTarget form="form-composition" param="contrib_addl" /> : null}
                     </div>
                 </fieldset>
             </div>
@@ -570,16 +461,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                             value={composition?.contrib_primary_2 ?? ""}
                         />
                         <small class="general-infohelp field__inline-help">numeric ID</small>
-                        {patch ? (
-                            <span class="field__edittarget">
-                                <input
-                                    type="checkbox"
-                                    id="form-composition-contrib_primary_2-edittarget"
-                                    name="contrib_primary_2-edittarget"
-                                />
-                                <label for="form-composition-contrib_primary_2-edittarget">Edit this field</label>
-                            </span>
-                        ) : null}
+                        {patch ? <EditTarget form="form-composition" param="contrib_primary_2" /> : null}
                     </div>
                     <div class="searchhelper">
                         <label for="form-composition-searchhelper-contrib_primary_2-input">
@@ -604,12 +486,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     </label>
                     <input type="text" id="form-composition-phases" name="phases" value={joined(composition?.phases)} />
                     <small class="general-infohelp field__inline-help">comma-separated numbers</small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-phases-edittarget" name="phases-edittarget" />
-                            <label for="form-composition-phases-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="phases" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -626,12 +503,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     <small class="general-infohelp field__inline-help">
                         Enter an <code>https</code> image address, or use an <a href="/admin/files">uploaded file</a>.
                     </small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-image-edittarget" name="image-edittarget" />
-                            <label for="form-composition-image-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="image" /> : null}
                 </div>
                 <div class="searchhelper" id="form-composition-imagepicker">
                     <label for="form-composition-imagepicker-input">
@@ -658,12 +530,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     </label>
                     <input type="text" id="form-composition-tags" name="tags" value={joined(composition?.tags)} />
                     <small class="general-infohelp field__inline-help">comma-separated</small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input type="checkbox" id="form-composition-tags-edittarget" name="tags-edittarget" />
-                            <label for="form-composition-tags-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="tags" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -685,16 +552,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         one per line, as <code>Source Name: value</code>, where value is an https link, a DOI, or an
                         ISBN
                     </small>
-                    {patch ? (
-                        <span class="field__edittarget">
-                            <input
-                                type="checkbox"
-                                id="form-composition-citations-edittarget"
-                                name="citations-edittarget"
-                            />
-                            <label for="form-composition-citations-edittarget">Edit this field</label>
-                        </span>
-                    ) : null}
+                    {patch ? <EditTarget form="form-composition" param="citations" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -732,10 +590,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
 
         {required ? (
             <p class="field__required-note">
-                <span class="field__required" aria-hidden="true">
-                    *
-                </span>{" "}
-                indicates a required field
+                <RequiredMark /> indicates a required field
             </p>
         ) : null}
 

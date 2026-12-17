@@ -55,13 +55,13 @@ export default defineConfig({
                 ],
                 test: {
                     name: "workers",
-                    exclude: [...configDefaults.exclude, "tests/contact-*-interactions.test.ts"]
+                    exclude: [...configDefaults.exclude, "tests/*-interactions.test.ts"]
                 }
             },
             {
                 test: {
                     name: "dom",
-                    include: ["tests/contact-*-interactions.test.ts"],
+                    include: ["tests/*-interactions.test.ts"],
                     environment: "happy-dom"
                 }
             }

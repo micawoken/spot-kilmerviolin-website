@@ -102,50 +102,29 @@ const prefill_email = emailFromParam(Astro.url)
             </p>
             <script>
                 import { changeIdentityEmail } from "../../../scripts/connector"
-                import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
-                import { attachFormValidation, validateFormFields } from "../../../scripts/form_validate"
+                import { initFormAction, textField } from "../../../scripts/form_action"
+
                 const form = document.getElementById("iam-form-email") as HTMLFormElement
-                const message = getTransactionElem()
 
-                // live inline email validation, mirroring the entity forms
-                attachFormValidation(form)
-
-                form.addEventListener("submit", async (evt: Event) => {
-                    evt.preventDefault()
-                    // submit gate: reject malformed emails with inline hints before sending the request
-                    if (!validateFormFields(form)) {
-                        message.textContent = "Please correct the highlighted fields and try again."
-                        return
-                    }
-                    const form_data = new FormData(form)
-                    const current_email = String(form_data.get("current_email") ?? "")
-                    const new_email = String(form_data.get("new_email") ?? "")
-                    if (!current_email || !new_email) {
-                        message.textContent = "Error: both the current and new login email are required"
-                        return
-                    }
-                    if (current_email.toLowerCase() === new_email.toLowerCase()) {
-                        message.textContent = "Error: the new login email matches the current one"
-                        return
-                    }
-                    if (
-                        !confirm(
+                initFormAction(form, {
+                    precheck: (data) => {
+                        const current_email = textField(data, "current_email")
+                        const new_email = textField(data, "new_email")
+                        if (!current_email || !new_email) {
+                            return "Error: both the current and new login email are required"
+                        }
+                        if (current_email.toLowerCase() === new_email.toLowerCase()) {
+                            return "Error: the new login email matches the current one"
+                        }
+                        return confirm(
                             `Are you sure you want to change the login email for ${current_email} to ${new_email}?`
                         )
-                    ) {
-                        return
-                    }
-                    message.textContent = "Processing request..."
-                    disableInput(form)
-                    try {
-                        // maps the user's current identity email to their new one
+                    },
+                    run: async (data) => {
+                        const current_email = textField(data, "current_email")
+                        const new_email = textField(data, "new_email")
                         await changeIdentityEmail({ [current_email]: new_email })
-                        message.textContent = `Request succeeded: changed the login email for ${current_email} to ${new_email}`
-                    } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                        console.error(error)
-                    } finally {
-                        enableInput(form)
+                        return `Request succeeded: changed the login email for ${current_email} to ${new_email}`
                     }
                 })
             </script>

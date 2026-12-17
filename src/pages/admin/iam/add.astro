@@ -111,14 +111,9 @@ const prefill_email = emailFromParam(Astro.url)
             </p>
             <script>
                 import { addIdentity } from "../../../scripts/connector"
-                import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
-                import { attachFormValidation, validateFormFields } from "../../../scripts/form_validate"
+                import { initFormAction, textField } from "../../../scripts/form_action"
 
                 const form = document.getElementById("iam-form-add") as HTMLFormElement
-                const message = getTransactionElem()
-
-                // live inline email (and class-year) validation, mirroring the entity forms
-                attachFormValidation(form)
 
                 // reveal the auto-enrollment fields only when requested
                 const autoenroll_checkbox = document.getElementById("iam-form-add-autoenrollment") as HTMLInputElement
@@ -127,28 +122,17 @@ const prefill_email = emailFromParam(Astro.url)
                     autoenroll_fields.classList.toggle("hidden", !autoenroll_checkbox.checked)
                 })
 
-                form.addEventListener("submit", async (evt: Event) => {
-                    evt.preventDefault()
-                    // submit gate: reject a malformed email (or class year) with an inline hint before sending
-                    if (!validateFormFields(form)) {
-                        message.textContent = "Please correct the highlighted fields and try again."
-                        return
-                    }
-                    message.textContent = "Processing request..."
-                    const form_data = new FormData(form)
-                    disableInput(form)
-                    try {
-                        const email = String(form_data.get("email") ?? "")
+                initFormAction(form, {
+                    run: async (data) => {
+                        const email = textField(data, "email")
                         if (!email) {
                             throw new Error("An email address is required")
                         }
-                        const autoenrollment = form_data.get("autoenrollment") === "on"
-                        if (autoenrollment) {
-                            const name = String(form_data.get("name") ?? "")
+                        if (data.get("autoenrollment") === "on") {
+                            const name = textField(data, "name")
                             // major and class_year are nullable columns: blank inputs are sent as null
-                            const major_raw = String(form_data.get("major") ?? "").trim()
-                            const major = major_raw === "" ? null : major_raw
-                            const class_year_raw = String(form_data.get("class_year") ?? "").trim()
+                            const major = textField(data, "major").trim() || null
+                            const class_year_raw = textField(data, "class_year").trim()
                             const class_year = class_year_raw === "" ? null : parseInt(class_year_raw)
                             if (!name) {
                                 throw new Error("Auto-enrollment requires a name")
@@ -156,17 +140,12 @@ const prefill_email = emailFromParam(Astro.url)
                             if (class_year !== null && isNaN(class_year)) {
                                 throw new Error("Class year must be a number (or left blank to omit)")
                             }
-                            const confer = form_data.get("confer") === "on"
+                            const confer = data.get("confer") === "on"
                             await addIdentity(email, true, confer, name, major, class_year)
                         } else {
                             await addIdentity(email)
                         }
-                        message.textContent = `Request succeeded: added user ${email}`
-                    } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                        console.error(error)
-                    } finally {
-                        enableInput(form)
+                        return `Request succeeded: added user ${email}`
                     }
                 })
             </script>

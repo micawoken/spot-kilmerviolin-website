@@ -82,6 +82,7 @@ const key = Astro.url.searchParams.get("id") ?? ""
                 Your request status will show here after you press "Delete".
             </p>
             <script>
+                import { errorMessage } from "../../../scripts/common"
                 import { deleteFile } from "../../../scripts/connector"
                 import { attachFileSearchInline } from "../../../scripts/file_picker"
                 const form = document.getElementById("file-delete-form")
@@ -114,7 +115,7 @@ const key = Astro.url.searchParams.get("id") ?? ""
                             await deleteFile(key)
                             status.textContent = `Deleted "${key}".`
                         } catch (error) {
-                            status.textContent = `Deletion failed: ${error instanceof Error ? error.message : String(error)}`
+                            status.textContent = `Deletion failed: ${errorMessage(error)}`
                             console.error(error)
                         }
                     })

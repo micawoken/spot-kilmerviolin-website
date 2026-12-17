@@ -70,6 +70,7 @@ const enrollable = identity?.enrollable === true
                 </div>
                 <p id="transaction-status" role="status" aria-live="polite" aria-atomic="true">Your request status will show here after you press "Submit".</p>
                 <script>
+                    import { errorMessage } from "../../../scripts/common"
                     import { enrollSelf } from "../../../scripts/connector"
                     import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
 
@@ -97,7 +98,7 @@ const enrollable = identity?.enrollable === true
                             await enrollSelf({ name: name, major: major, class_year: class_year })
                             message.textContent = "Request succeeded: contributor record created. An administrator must activate your account before you can make changes."
                         } catch (error) {
-                            message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
+                            message.textContent = `Error: ${errorMessage(error)}`
                             console.error(error)
                             enableInput(form)
                         }

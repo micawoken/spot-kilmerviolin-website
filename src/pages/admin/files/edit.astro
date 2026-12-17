@@ -154,6 +154,7 @@ const percent = usage.max > 0 ? Math.round((usage.used / usage.max) * 100) : 0
                 Your request status will show here after you press "Upload".
             </p>
             <script>
+                import { errorMessage } from "../../../scripts/common"
                 import { replaceFile } from "../../../scripts/connector"
                 import { attachFileSearchInline, attachStorageEstimate } from "../../../scripts/file_picker"
                 import type { CropSelection, ImageCropChangeDetail } from "../../../scripts/image_crop"
@@ -248,7 +249,7 @@ const percent = usage.max > 0 ? Math.round((usage.used / usage.max) * 100) : 0
                             // form.reset() does not fire change; nudge the crop component to clear its preview
                             input.dispatchEvent(new Event("change"))
                         } catch (error) {
-                            status.textContent = `Replacement failed: ${error instanceof Error ? error.message : String(error)}`
+                            status.textContent = `Replacement failed: ${errorMessage(error)}`
                             console.error(error)
                         }
                     })
