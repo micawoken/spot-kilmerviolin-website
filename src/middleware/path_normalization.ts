@@ -37,7 +37,9 @@ import { middlewareErrorResponder } from "../lib/api/http"
 const AMBIGUOUS_ESCAPE = /%(?:4[1-9A-F]|5[0-9ACF]|6[1-9A-F]|7[0-9AE]|3[0-9]|2[DE]|0[9AD]|25[0-9A-F]{2})/i
 
 export const pathNormalization: MiddlewareHandler = async (context, next) => {
-    if (AMBIGUOUS_ESCAPE.test(new URL(context.request.url).pathname)) {
+    const { pathname } = new URL(context.request.url)
+    // Astro collapses duplicate slashes before routing
+    if (pathname.includes("//") || AMBIGUOUS_ESCAPE.test(pathname)) {
         return middlewareErrorResponder(context.request, 400)
     }
     return next()

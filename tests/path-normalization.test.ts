@@ -61,7 +61,10 @@ describe("pathNormalization", () => {
         "/admin%5cuser/elevate",
         "/ad%09min",
         "/ad%0Amin",
-        "/ad%0dmin"
+        "/ad%0dmin",
+        "//_emdash/api/media",
+        "/_emdash//api/media",
+        "/_emdash/api//media"
     ])("rejects %s", async (path) => {
         const { response, next } = await run(path)
         expect(response.status).toBe(400)
