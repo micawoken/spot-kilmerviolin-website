@@ -246,47 +246,10 @@ footer[role="contentinfo"] nav p {
 	margin-top: 1.25rem;
 }
 
-/* --- Composer: single-line "infoline" (country · role · birth-death) ------ */
+/* --- Composer, composition and file: single-line "infoline" --------------- */
 
-#composer-details-infoline {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0.5rem;
-	margin-bottom: 1rem;
-	color: var(--color-text-secondary);
-}
-#composer-details-infoline p {
-	margin: 0;
-}
-/* period/middle-dot separator between the infoline parts */
-#composer-details-infoline > *:not(:last-child)::after {
-	content: "·";
-	margin-left: 0.5rem;
-	color: var(--shade-6);
-}
-
-/* --- Composition: single-line "infobar" (ID · type · part) ---------------- */
-/* mirrors the composer infoline (flex row with a middle-dot separator between parts) */
-#composition-details-infoline {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0.5rem;
-	margin-bottom: 1rem;
-	color: var(--color-text-secondary);
-}
-#composition-details-infoline p {
-	margin: 0;
-}
-#composition-details-infoline > *:not(:last-child)::after {
-	content: "·";
-	margin-left: 0.5rem;
-	color: var(--shade-6);
-}
-
-/* --- File: single-line "infoline" (content type · size · API url) --------- */
-/* mirrors the composer infoline (flex row with a middle-dot separator between parts) */
+#composer-details-infoline,
+#composition-details-infoline,
 #file-details-infoline {
 	display: flex;
 	flex-wrap: wrap;
@@ -295,11 +258,18 @@ footer[role="contentinfo"] nav p {
 	margin-bottom: 1rem;
 	color: var(--color-text-secondary);
 }
+#composer-details-infoline p,
+#composition-details-infoline p,
 #file-details-infoline p {
 	margin: 0;
+}
+#file-details-infoline p {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+/* period/middle-dot separator between the infoline parts */
+#composer-details-infoline > *:not(:last-child)::after,
+#composition-details-infoline > *:not(:last-child)::after,
 #file-details-infoline > *:not(:last-child)::after {
 	content: "·";
 	margin-left: 0.5rem;
@@ -1257,14 +1227,7 @@ main.admin-main {
  * CSV bulk-import pages (admin/{composers,contributors,works}/import)
  * ------------------------------------------------------------------------- */
 
-.import-controls {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
-	margin: 12px 0;
-}
-
+.import-controls,
 .import-options {
 	display: flex;
 	flex-wrap: wrap;

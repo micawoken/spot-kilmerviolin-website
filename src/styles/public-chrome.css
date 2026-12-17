@@ -145,11 +145,7 @@ header #search-toggle .site-header__icon-close {
 	visibility: visible;
 	transition: opacity 0.15s ease, visibility 0s linear 0s;
 }
-header #search-toggle .site-header__icon-close {
-	opacity: 0;
-	visibility: hidden;
-	transition: opacity 0.15s ease, visibility 0s linear 0.15s;
-}
+header #search-toggle .site-header__icon-close,
 header #search-toggle.is-open .site-header__icon-search {
 	opacity: 0;
 	visibility: hidden;
