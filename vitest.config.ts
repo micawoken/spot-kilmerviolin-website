@@ -55,7 +55,15 @@ export default defineConfig({
                 ],
                 test: {
                     name: "workers",
-                    exclude: [...configDefaults.exclude, "tests/*-interactions.test.ts"]
+                    exclude: [...configDefaults.exclude, "tests/*-interactions.test.ts", "tests/config/**"]
+                }
+            },
+            {
+                // The workers pool cannot read project files
+                test: {
+                    name: "config",
+                    include: ["tests/config/**/*.test.ts"],
+                    environment: "node"
                 }
             },
             {

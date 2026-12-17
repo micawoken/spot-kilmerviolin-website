@@ -1,0 +1,126 @@
+name: Release
+# Releases a commit on main in two steps:
+#   1. stage:   moves the `staging` branch to the commit; Worker Builds builds it as the `staging` Preview
+#   2. promote: after approval on the `production` environment, fast-forwards `production` to the same
+#               commit; Worker Builds deploys it
+# Both branches are pointers that only this workflow moves: nothing is ever merged into them.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to release (empty = tip of main)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# One release at a time, so `staging` always names the candidate awaiting approval
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      checks: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      # Actions are pinned to full commit SHAs, not mutable tags; .github/dependabot.yml moves them forward
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve and validate release commit
+        id: resolve
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          requested="${INPUT_SHA:-origin/main}"
+          if [ "$requested" != "origin/main" ] && ! [[ "$requested" =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error::sha must be a hex commit id, got: $requested"
+            exit 1
+          fi
+          sha="$(git rev-parse --verify "${requested}^{commit}")"
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$sha is not on main"
+            exit 1
+          fi
+          if ! git rev-parse --verify --quiet origin/production >/dev/null; then
+            echo "::error::branch 'production' does not exist; create it from the commit production runs today"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor origin/production "$sha"; then
+            echo "::error::$sha does not contain production ($(git rev-parse origin/production)); production can only fast-forward"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Require a passing CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        # CI runs on PR heads, so a merge commit counts as tested only if its tree matches the PR head's
+        run: |
+          set -euo pipefail
+          tree="$(git rev-parse "$SHA^{tree}")"
+          passed=""
+          for commit in "$SHA" $(git rev-parse --verify --quiet "$SHA^2" || true); do
+            [ "$(git rev-parse "$commit^{tree}")" = "$tree" ] || continue
+            conclusion="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?check_name=ci" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // "none"')"
+            echo "$commit: ci $conclusion"
+            if [ "$conclusion" = "success" ]; then passed="$commit"; fi
+          done
+          if [ -z "$passed" ]; then
+            echo "::error::$SHA has no successful ci run for its exact contents; release a commit whose PR was up to date with main when merged"
+            exit 1
+          fi
+
+      - name: Move staging to the release commit
+        env:
+          SHA: ${{ steps.resolve.outputs.sha }}
+        # Force: staging is a pointer and may move backwards when a candidate is abandoned
+        run: git push --force origin "$SHA:refs/heads/staging"
+
+      - name: Summary
+        env:
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          {
+            echo "## Release candidate \`$SHA\`"
+            echo
+            echo "Worker Builds is building the \`staging\` Preview. Check the build and the Preview URL in"
+            echo "the Cloudflare dashboard, then approve the \`promote\` job to deploy to production."
+            echo
+            echo "Changes since production:"
+            echo
+            git log --oneline "origin/production..$SHA" | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Required reviewers on this environment are the approval gate
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fast-forward production
+        env:
+          SHA: ${{ needs.stage.outputs.sha }}
+        # No --force: the push is rejected unless it fast-forwards, even if production moved since stage
+        run: git push origin "$SHA:refs/heads/production"
