@@ -33,6 +33,7 @@ import {
     listContactResponses,
     deleteContactResponse,
     deleteContactResponses,
+    deleteExpiredContactResponses,
     setContactResponseRead,
     setContactResponsesRead,
     countUnreadContactResponses,
@@ -208,6 +209,26 @@ describe("deleteContactResponse", () => {
         const second = await addContactResponse(makeResponse({ name: "Second" }))
         await deleteContactResponses([first, second])
         expect(await listContactResponses()).toEqual([])
+    })
+})
+
+describe("deleteExpiredContactResponses", () => {
+    const day = 24 * 60 * 60 * 1000
+
+    it("deletes read and unread responses past 365 days", async () => {
+        const read = await addContactResponse(makeResponse())
+        await addContactResponse(makeResponse())
+        await setContactResponseRead(read, true)
+        expect(await deleteExpiredContactResponses(Date.now() + 366 * day)).toBe(2)
+        expect(await listContactResponses()).toEqual([])
+    })
+
+    it("keeps a response until it is more than 365 days old", async () => {
+        const id = await addContactResponse(makeResponse())
+        const { entry_date } = (await getContactResponse(id))!
+        expect(await deleteExpiredContactResponses(entry_date + 365 * day)).toBe(0)
+        expect(await getContactResponse(id)).not.toBeNull()
+        expect(await deleteExpiredContactResponses(entry_date + 365 * day + 1)).toBe(1)
     })
 })
 
