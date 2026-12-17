@@ -139,7 +139,8 @@ function submitResponse(request: Request, json: boolean, status: ContactResponse
         headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "private, no-store, must-understand",
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+            "Content-Security-Policy":
+                "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff"
         }

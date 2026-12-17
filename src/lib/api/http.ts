@@ -42,7 +42,8 @@ const file_headers = {
     "Content-Disposition": undefined,
     "Cache-Control": undefined,
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "sandbox",
+    "Content-Security-Policy":
+        "sandbox; default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "Access-Control-Allow-Origin": undefined,
     "Access-Control-Allow-Credentials": "true",
     Vary: "Origin"

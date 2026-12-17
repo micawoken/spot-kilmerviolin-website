@@ -60,6 +60,12 @@ export const PUBLIC_CSP = [
     "frame-src 'self' https://challenges.cloudflare.com"
 ].join("; ")
 
+function setDefault(headers: Headers, name: string, value: string): void {
+    if (!headers.has(name)) {
+        headers.set(name, value)
+    }
+}
+
 export const securityHeaders: MiddlewareHandler = async (context, next) => {
     const response = await next()
     const path = new URL(context.request.url).pathname
@@ -78,7 +84,11 @@ export const securityHeaders: MiddlewareHandler = async (context, next) => {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     response.headers.set("X-Content-Type-Options", "nosniff")
 
-    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin")
+    // the SSR surface serves signed-in content; CORS fetches from allowed origins are unaffected
+    response.headers.set("Cross-Origin-Resource-Policy", "same-origin")
+
+    setDefault(response.headers, "Referrer-Policy", "strict-origin-when-cross-origin")
 
     if (path === "/_emdash" || path.startsWith("/_emdash/")) {
         return response
@@ -86,11 +96,16 @@ export const securityHeaders: MiddlewareHandler = async (context, next) => {
 
     const isAdmin = path === "/admin" || path.startsWith("/admin/")
 
-    response.headers.set("Content-Security-Policy", isAdmin ? ADMIN_CSP : PUBLIC_CSP)
+    if (isAdmin) {
+        response.headers.set("Content-Security-Policy", ADMIN_CSP)
+        response.headers.set("Referrer-Policy", "same-origin")
+        // keeps admin pages out of the browser cache, including after logout
+        response.headers.set("Cache-Control", "private, no-store")
+    } else {
+        // files and the contact reply send their own narrower policy
+        setDefault(response.headers, "Content-Security-Policy", PUBLIC_CSP)
+    }
     // frame-ancestors covers modern browsers; X-Frame-Options backstops older ones
     response.headers.set("X-Frame-Options", "DENY")
-    if (isAdmin) {
-        response.headers.set("Referrer-Policy", "same-origin")
-    }
     return response
 }
