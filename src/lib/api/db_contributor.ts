@@ -33,6 +33,23 @@ import {
     _listWrapper,
     findNameConflicts
 } from "./database.ts"
+import { logSecurityEvent } from "./security_log.ts"
+
+/**
+ * Records a write to the fields that decide who can sign in and what they can do
+ *
+ * @param action what happened to the account
+ * @param target the contributor id
+ * @param record the fields written, if any
+ */
+function logAccountChange(action: "create" | "update" | "delete", target: number, record: Partial<Contributor> = {}) {
+    const { active, admin, roles } = record
+    const sets_login_email = "identity_email" in record
+    if (action === "update" && !sets_login_email && !["active", "admin", "roles"].some((key) => key in record)) {
+        return
+    }
+    logSecurityEvent("account_change", { action, target, active, admin, roles, sets_login_email })
+}
 
 /** Thrown when a write would leave the site with no active administrator */
 export class LastAdminError extends Error {}
@@ -88,7 +105,9 @@ export async function getContributor(
  */
 export async function addContributor(ctx: ExecutionContext, record: Contributor): Promise<number> {
     // adds a contributor record to the database, returning the new record's id
-    return await _addPrimitive(ctx, CONTRIBUTOR, record)
+    const id = await _addPrimitive(ctx, CONTRIBUTOR, record)
+    logAccountChange("create", id, record)
+    return id
 }
 
 /**
@@ -100,7 +119,9 @@ export async function addContributor(ctx: ExecutionContext, record: Contributor)
  * @throws an error if the batch fails (nothing is written)
  */
 export async function addContributorsBatch(ctx: ExecutionContext, records: Contributor[]): Promise<number[]> {
-    return await _addPrimitiveBatch(ctx, CONTRIBUTOR, records)
+    const ids = await _addPrimitiveBatch(ctx, CONTRIBUTOR, records)
+    ids.forEach((id, index) => logAccountChange("create", id, records[index]))
+    return ids
 }
 
 /**
@@ -117,7 +138,9 @@ export async function updateContributor(ctx: ExecutionContext, id: number, recor
     if (!record.admin || !record.active) {
         await assertOtherAdminExists(id)
     }
-    return await _updatePrimitive(ctx, CONTRIBUTOR, id, record)
+    await _updatePrimitive(ctx, CONTRIBUTOR, id, record)
+    logAccountChange("update", id, record)
+    return null
 }
 
 /**
@@ -141,7 +164,9 @@ export async function updateContributorPartial(
     if (("admin" in record && !record.admin) || ("active" in record && !record.active)) {
         await assertOtherAdminExists(id)
     }
-    return await _updatePrimitivePartial(ctx, CONTRIBUTOR, id, record, allowProtected)
+    await _updatePrimitivePartial(ctx, CONTRIBUTOR, id, record, allowProtected)
+    logAccountChange("update", id, record)
+    return null
 }
 
 /**
@@ -155,7 +180,9 @@ export async function updateContributorPartial(
  */
 export async function deleteContributor(ctx: ExecutionContext, id: number): Promise<null> {
     await assertOtherAdminExists(id)
-    return await _deletePrimitive(ctx, CONTRIBUTOR, id)
+    await _deletePrimitive(ctx, CONTRIBUTOR, id)
+    logAccountChange("delete", id)
+    return null
 }
 
 /**

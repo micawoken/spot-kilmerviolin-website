@@ -29,6 +29,7 @@
 
 import { env } from "cloudflare:workers"
 import { getRecord, getRecordSpecificProp, CONTRIBUTOR, recordTypeAssertComplete } from "./d1.ts"
+import { logControlFailure } from "./security_log.ts"
 
 /**
  * The available roles and their permissions defined in lib/api/authorize.ts
@@ -198,6 +199,7 @@ async function _getIdentityRecord(identity: BaseIdentity): Promise<D1Contributor
         _identityCache.set(identity_email, { record, expires: now + Number(env.IDENTITY_CACHE_TTL_MS) })
         return record
     } catch (error) {
+        logControlFailure("identity_lookup", error)
         return null
     }
 }
@@ -285,7 +287,8 @@ export async function authorizeContributorId(contributor_id: number): Promise<Id
     let response
     try {
         response = await getRecord(CONTRIBUTOR, contributor_id)
-    } catch {
+    } catch (error) {
+        logControlFailure("identity_lookup", error)
         return null
     }
     if (!response.success || response.results.length === 0) {
