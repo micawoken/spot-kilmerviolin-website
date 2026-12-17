@@ -54,6 +54,10 @@ const warningMessages = (warnings: BuildIssue[]): string[] => warnings.map((warn
 const messages = (issues: BuildIssue[]): string[] => issues.map((issue) => issue.message)
 
 describe("toCsv", () => {
+    it.each(["=", "+", "-", "@", "\t", "\r", "\0"])("guards a field that starts with %j", (lead) => {
+        expect(toCsv(["a"], [{ a: `${lead}1` }])).toBe(`a\r\n"'${lead}1"\r\n`)
+    })
+
     it("joins a header row and data rows with CRLF, per RFC 4180", () => {
         const csv = toCsv(["name", "score"], [{ name: "Ada", score: 42 }])
         expect(csv).toBe("name,score\r\nAda,42\r\n")

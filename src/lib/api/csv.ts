@@ -159,7 +159,7 @@ export function parseCsvWithHeader(
  * @returns the field, quoted/escaped only if necessary
  */
 function escapeCsvField(value: string): string {
-    const needsFormulaGuard = /^[=+\-@\t\r]/.test(value)
+    const needsFormulaGuard = /^[=+\-@\t\r\0]/.test(value)
     const guarded = needsFormulaGuard ? `'${value}` : value
     return /[",\n\r]/.test(guarded) || needsFormulaGuard ? `"${guarded.replace(/"/g, '""')}"` : guarded
 }

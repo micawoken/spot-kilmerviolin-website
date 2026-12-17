@@ -30,6 +30,7 @@
 
 import { env } from "cloudflare:workers"
 import { purgeCacheAll } from "./database"
+import { fetchOutbound } from "./outbound"
 
 /**
  * The path to the deploy hook, without the deploy hook ID secret
@@ -123,7 +124,7 @@ export default async function rebuild(elevated: boolean = false) {
         // purge the D1 read cache so the build pulls fresh data instead of stale cache-api/KV entries
         await purgeCacheAll()
         const deploy_hook = deploy_hook_url + env.CF_DEPLOY_HOOK
-        const response = await fetch(deploy_hook, {
+        const response = await fetchOutbound(deploy_hook, {
             method: "POST"
         })
         if (!response.ok) {
@@ -132,7 +133,7 @@ export default async function rebuild(elevated: boolean = false) {
             throw new Error(`Deploy hook responded ${response.status} ${response.statusText}`)
         }
     } catch (error) {
-        // no build started, so release the window
+        // no build is confirmed, so release the window
         await env.KV_DB_CACHE.delete(REBUILD_TRIGGER_KEY)
         throw error
     }
