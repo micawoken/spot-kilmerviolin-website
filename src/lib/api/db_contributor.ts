@@ -34,26 +34,26 @@ import {
     findNameConflicts
 } from "./database.ts"
 
-/** Thrown when a write would leave the site with no administrator */
+/** Thrown when a write would leave the site with no active administrator */
 export class LastAdminError extends Error {}
 
 /**
- * Refuses a write that would remove the last administrator, by demotion or deletion
+ * Refuses a write that would remove the last active administrator, by demotion, deactivation or deletion
  *
- * Reads D1 directly (no cache). Check-then-write, so two concurrent demotions of the last two admins can
+ * Reads D1 directly (no cache). Check-then-write, so two concurrent removals of the last two admins can
  * still both pass.
  *
- * @param id the contributor being demoted or deleted
- * @throws LastAdminError if id is an administrator and no other administrator exists
+ * @param id the contributor being demoted, deactivated or deleted
+ * @throws LastAdminError if id is an active administrator and no other active administrator exists
  */
 async function assertOtherAdminExists(id: number): Promise<void> {
     const result = await exec_string(
-        `SELECT COUNT(*) AS admins, MAX(contributor_id = ?) AS target_is_admin FROM ${CONTRIBUTOR.name} WHERE admin = 1`,
+        `SELECT COUNT(*) AS admins, MAX(contributor_id = ?) AS target_is_admin FROM ${CONTRIBUTOR.name} WHERE admin = 1 AND active = 1`,
         [id]
     )
     const row = result.results[0] as { admins: number; target_is_admin: number | null }
     if (row.target_is_admin === 1 && row.admins <= 1) {
-        throw new LastAdminError("Refused: this would leave no administrator")
+        throw new LastAdminError("Refused: this would leave no active administrator")
     }
 }
 
@@ -111,10 +111,10 @@ export async function addContributorsBatch(ctx: ExecutionContext, records: Contr
  * @param record the updated contributor record; all fields must be provided
  * @returns null if successful
  * @throws an error if the record is invalid or if the id does not exist
- * @throws LastAdminError if the update would demote the last administrator
+ * @throws LastAdminError if the update would demote or deactivate the last active administrator
  */
 export async function updateContributor(ctx: ExecutionContext, id: number, record: Contributor): Promise<null> {
-    if (!record.admin) {
+    if (!record.admin || !record.active) {
         await assertOtherAdminExists(id)
     }
     return await _updatePrimitive(ctx, CONTRIBUTOR, id, record)
@@ -130,7 +130,7 @@ export async function updateContributor(ctx: ExecutionContext, id: number, recor
  *   identity_email); the caller must perform its own elevation/permission check before passing true
  * @returns null if successful
  * @throws an error if the record is invalid, if the id does not exist, or if it writes a protected column without authorization
- * @throws LastAdminError if the update would demote the last administrator
+ * @throws LastAdminError if the update would demote or deactivate the last active administrator
  */
 export async function updateContributorPartial(
     ctx: ExecutionContext,
@@ -138,7 +138,7 @@ export async function updateContributorPartial(
     record: Partial<Contributor>,
     allowProtected: boolean = false
 ): Promise<null> {
-    if ("admin" in record && !record.admin) {
+    if (("admin" in record && !record.admin) || ("active" in record && !record.active)) {
         await assertOtherAdminExists(id)
     }
     return await _updatePrimitivePartial(ctx, CONTRIBUTOR, id, record, allowProtected)
@@ -151,7 +151,7 @@ export async function updateContributorPartial(
  * @param id the id of the record to delete
  * @returns null if successful
  * @throws an error if the id does not exist
- * @throws LastAdminError if the record is the last administrator
+ * @throws LastAdminError if the record is the last active administrator
  */
 export async function deleteContributor(ctx: ExecutionContext, id: number): Promise<null> {
     await assertOtherAdminExists(id)

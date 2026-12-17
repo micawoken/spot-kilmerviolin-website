@@ -271,11 +271,11 @@ export async function activateUser(ctx: ExecutionContext, id: number): Promise<v
 /**
  * Deactivates a contributor record and revokes its API tokens, removing add and edit permissions except
  * edits to the user's own public profile
- * This does not affect Access authentication. Administrators keep admin authority while they remain in
- * Access, but lose their API tokens
+ * This does not affect Access authentication. An administrator's authority is suspended until reactivation
  *
  * @param {ExecutionContext} ctx The Cloudflare Workers execution context
  * @param {number} id The id of the user to be deactivated
+ * @throws LastAdminError if the user is the last active administrator
  */
 export async function deactivateUser(ctx: ExecutionContext, id: number): Promise<void> {
     // allowProtected: see activateUser. Callers are the admin-only DELETE /api/v1/identity/activation, the

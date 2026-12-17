@@ -102,11 +102,6 @@ function _checkInactiveCredential(
 ): Response | null {
     // the toggle state between allowable and enrollable is enforced by authorize.ts and by the identity middleware - if enrollable is True, then allowed is always False; the reverse is not necessarily true
 
-    if (identity.allowed && !identity.enrollable && identity.admin && mode !== "enroll") {
-        // admins with allowable but inactive credentials still retain full authorization
-        return null
-    }
-
     if (!identity.enrollable && mode !== "selfmgmt") {
         return constructResponse(request, null, 401, "Unauthorized - credential not active")
     } else if (!identity.enrollable && mode === "selfmgmt") {

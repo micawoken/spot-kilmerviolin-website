@@ -28,14 +28,14 @@ As such, IAM services affect whether you can log onto the administrative service
 
 **IAM add/remove user controls only control whether they can log into the system; they do not control what they do if they can login.** If you delete a user from IAM, but do not deactivate their record, _someone else could re-add them, and they could come back with full permissions._
 
-Similarly, if you deactivate a contributor record, _the user can still sign in._ (What they can do when deactivated depends on whether they are an administrator.)
+Similarly, if you deactivate a contributor record, _the user can still sign in,_ but they lose their permissions, including administrator permissions, until they are reactivated.
 
 ## My Info
 
 You can view your user authorization information using **My authorization info**. It shows your:
 
 - Login email,
-- User account type (standard or administrator),
+- User account type (standard or administrator; a deactivated administrator shows as standard),
 - Roles, and
 - Three yes/no values:
     - Allowed: whether the system has connected your login email to a contributor record (by login email);
@@ -61,7 +61,7 @@ In auto-enrollment, you can give the new user the roles you have that are confer
 
 Use **Delete user** to remove a user with their login email.
 
-By default, auto-deactivation is enabled: the system will automatically deactivate their contributor record, preventing them from editing the database. (If they are an administrator, deactivation does not work; see [User Management](/admin/user).)
+By default, auto-deactivation is enabled: the system will automatically deactivate their contributor record, preventing them from editing the database.
 
 ## Role and Email Management
 

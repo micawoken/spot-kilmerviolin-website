@@ -72,6 +72,7 @@ describe("contact-response authorization", () => {
         const request = new Request("http://localhost/api/v1/contact")
         expect(auth_check(request, undefined, ["public_form_responses"])?.status).toBe(401)
         expect(auth_check(request, identity({ active: false }), ["public_form_responses"])?.status).toBe(401)
+        expect(auth_check(request, identity({ active: false, admin: true }), [])?.status).toBe(401)
         expect(auth_check(request, identity(), ["public_form_responses"])?.status).toBe(403)
         expect(
             auth_check(request, identity({ roles: ["reviewer"], permissions: permissionsFromRoles(["reviewer"]) }), [
