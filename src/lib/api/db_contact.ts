@@ -26,6 +26,7 @@
 
 import { exec_string } from "./d1.ts"
 import { CONTACT_RESPONSE_TABLE } from "./tables.ts"
+import { CONTACT_RETENTION_DAYS } from "../../consts.ts"
 
 const CONTACT_RESPONSE_COLUMNS = CONTACT_RESPONSE_TABLE.columns.join(", ")
 
@@ -137,6 +138,18 @@ export async function deleteContactResponses(ids: number[]): Promise<boolean> {
     const placeholders = ids.map(() => "?").join(", ")
     const result = await exec_string(`DELETE FROM contact_responses WHERE response_id IN (${placeholders});`, ids)
     return result.success
+}
+
+/**
+ * Deletes contact responses received more than CONTACT_RETENTION_DAYS ago, read or unread
+ *
+ * @param now the current time in epoch milliseconds
+ * @returns the number of responses deleted
+ */
+export async function deleteExpiredContactResponses(now: number = Date.now()): Promise<number> {
+    const cutoff = now - CONTACT_RETENTION_DAYS * 24 * 60 * 60 * 1000
+    const result = await exec_string("DELETE FROM contact_responses WHERE entry_date < ?;", [cutoff])
+    return result.meta.changes
 }
 
 /**

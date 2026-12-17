@@ -26,6 +26,10 @@
 		{ "pattern": "kilmer.nrnnet.xyz", "custom_domain": true }
 	],
 	"preview_urls": true,
+	// daily contact-response cleanup (see scheduled in src/worker.ts); times are UTC
+	"triggers": {
+		"crons": ["17 8 * * *"]
+	},
 	// logging config
 	"observability": {
 		"enabled": true,
