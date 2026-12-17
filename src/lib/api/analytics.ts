@@ -26,6 +26,7 @@
  */
 
 import { env } from "cloudflare:workers"
+import { fetchOutbound } from "./outbound"
 
 const graphql_endpoint = "https://api.cloudflare.com/client/v4/graphql"
 
@@ -76,8 +77,9 @@ export async function getWebAnalyticsSummary(range: AnalyticsRange): Promise<Ana
     }
 
     let response: Response
+    let response_text: string
     try {
-        response = await fetch(graphql_endpoint, {
+        response = await fetchOutbound(graphql_endpoint, {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -86,12 +88,12 @@ export async function getWebAnalyticsSummary(range: AnalyticsRange): Promise<Ana
             },
             body: JSON.stringify({ query, variables })
         })
+        // read as text first: error responses from the Cloudflare edge are not always JSON
+        response_text = await response.text()
     } catch (error) {
         return { ok: false, reason: "error", message: error instanceof Error ? error.message : String(error) }
     }
 
-    // read as text first: error responses from the Cloudflare edge are not always JSON
-    const response_text = await response.text()
     if (!response.ok) {
         return {
             ok: false,

@@ -138,6 +138,13 @@ describe("lintDesign - a11y and safety errors", () => {
         expect(rules(findings)).not.toContain("image-alt")
     })
 
+    it("errors on a site-relative href that browsers read as another host", () => {
+        for (const href of ["//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example"]) {
+            const findings = lint([heading("h1"), { type: "Button", props: { label: "Go", href, variant: "primary" } }])
+            expect(rules(findings)).toContain("unsafe-href")
+        }
+    })
+
     it("errors on a Button with a disallowed URL scheme", () => {
         const findings = lint([heading("h1"), { type: "Button", props: { label: "Go", href: "javascript:alert(1)", variant: "primary" } }])
         expect(rules(findings)).toContain("unsafe-href")

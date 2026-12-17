@@ -27,6 +27,7 @@
 
 import { env } from "cloudflare:workers"
 import { isFallbackEmail } from "./fallback"
+import { fetchOutbound } from "./outbound"
 
 const cf_api_base = "https://api.cloudflare.com/client/v4"
 // reusable Access policy endpoint; the policy's inline `email` include rules are the enrollment allowlist
@@ -44,7 +45,7 @@ function isEmailRule(rule: AccessRule): rule is AccessEmailRule {
 
 function _fetch(endpoint: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", body?: any): Promise<Response> {
     // Implementation for fetching from Cloudflare API
-    return fetch(
+    return fetchOutbound(
         cf_api_base +
             endpoint.replace("{account_id}", env.CF_ACCOUNT_ID).replace("{policy_id}", env.CF_ACCESS_POLICY_ID),
         {

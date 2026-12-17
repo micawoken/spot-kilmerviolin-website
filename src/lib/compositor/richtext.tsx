@@ -30,9 +30,9 @@ import type { PortableTextBlock } from "emdash"
 
 /**
  * URLs safe to render into an href: http(s), mailto, tel, site-relative (single leading slash), or
- * a fragment
+ * a fragment. Browsers read a backslash as a slash and drop tabs and newlines, so none may follow the slash
  */
-export const SAFE_URL_SCHEME_RE = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i
+export const SAFE_URL_SCHEME_RE = /^(https?:|mailto:|tel:|\/(?![/\\\t\n\r])|#)/i
 
 /** Returns the url when it uses a safe scheme, otherwise "#". Shared by the catalog Button and lint */
 export function sanitizeHref(url: string | undefined | null): string {
