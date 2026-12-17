@@ -1,8 +1,8 @@
 /**
  * worker.ts
  *
- * Worker entrypoint: delegates to the Astro adapter's handler and re-exports the Durable Objects the
- * wrangler config binds
+ * Worker entrypoint: delegates to the Astro adapter's handler, runs the daily cleanup and re-exports the
+ * Durable Objects the wrangler config binds
  *
  *
  * Copyright (C) 2026 Michael Wong.
@@ -27,6 +27,7 @@
  */
 
 import { handle } from "@astrojs/cloudflare/handler"
+import { deleteExpiredContactResponses } from "./lib/api/db_contact"
 import { blockStagingEmdash } from "./lib/api/emdash_staging"
 
 export { R2Quota } from "./lib/api/r2-quota"
@@ -34,5 +35,9 @@ export { R2Quota } from "./lib/api/r2-quota"
 export default {
     async fetch(request, env, context) {
         return blockStagingEmdash(request) ?? (await handle(request, env, context))
+    },
+    async scheduled() {
+        const deleted = await deleteExpiredContactResponses()
+        console.log(`Contact retention: deleted ${deleted} expired responses`)
     }
 } satisfies ExportedHandler<Env>

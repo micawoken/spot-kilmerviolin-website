@@ -52,5 +52,7 @@ You can mark responses read or unread, delete them individually or in bulk, and 
 
 Responses are kept in a capped queue: once the queue fills, submitting a new one automatically removes the oldest response you've already read to make room. If every stored response is still unread, new submissions are temporarily rejected until you clear some out - review and delete (or leave marked read) older responses periodically so the form stays available.
 
+Responses are deleted automatically 12 months after they arrive, read or unread. Download a CSV first if you need to keep one longer.
+
 ## Questions
 Any questions? Contact [contact@michaelwongmusic.com](mailto:contact@michaelwongmusic.com).

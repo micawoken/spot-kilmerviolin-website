@@ -64,5 +64,8 @@ export const MAX_CONTACT_REQUEST_BODY_LENGTH = 8192
 // Contact response queue limit
 export const MAX_CONTACT_RESPONSES = 500
 
+// Contact responses older than this are deleted daily
+export const CONTACT_RETENTION_DAYS = 365
+
 export const MAX_CONTACT_BULK_IDS = 100
 export const MAX_CONTACT_ADMIN_REQUEST_BODY_LENGTH = 4096
