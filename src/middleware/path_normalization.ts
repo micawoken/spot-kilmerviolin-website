@@ -30,15 +30,16 @@ import type { MiddlewareHandler } from "astro"
 import { middlewareErrorResponder } from "../lib/api/http"
 
 /**
- * An escape that decodes to an RFC 3986 unreserved character: A-Z, a-z, 0-9, "-", ".", "_", "~"
+ * An escaped unreserved character, backslash, tab, CR or LF, or a doubly encoded escape
  *
- * Astro decodes the pathname before routing, but `new URL(request.url).pathname` keeps the escapes, so
- * `/%5Femdash/api/media` routes to EmDash while every raw-path comparison sees a different first segment.
+ * Astro decodes the pathname until it stops changing, but raw-path comparisons see the escapes
  */
-const ENCODED_UNRESERVED = /%(?:4[1-9A-F]|5[0-9AF]|6[1-9A-F]|7[0-9AE]|3[0-9]|2[DE])/i
+const AMBIGUOUS_ESCAPE = /%(?:4[1-9A-F]|5[0-9ACF]|6[1-9A-F]|7[0-9AE]|3[0-9]|2[DE]|0[9AD]|25[0-9A-F]{2})/i
 
 export const pathNormalization: MiddlewareHandler = async (context, next) => {
-    if (ENCODED_UNRESERVED.test(new URL(context.request.url).pathname)) {
+    const { pathname } = new URL(context.request.url)
+    // Astro collapses duplicate slashes before routing
+    if (pathname.includes("//") || AMBIGUOUS_ESCAPE.test(pathname)) {
         return middlewareErrorResponder(context.request, 400)
     }
     return next()

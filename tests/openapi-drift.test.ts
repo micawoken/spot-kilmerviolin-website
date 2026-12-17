@@ -24,6 +24,7 @@
 
 import { describe, it, expect } from "vitest"
 import spec from "../openapi.json"
+import { EXPIRY_WINDOWS_DAYS, isValidBuildTokenExpiry, isValidExpiryWindow } from "../src/lib/api/tokens"
 
 /**
  * Guards against the OpenAPI spec (uploaded to Cloudflare API Shield) drifting from the route files: every
@@ -140,5 +141,27 @@ describe("openapi.json is internally consistent", () => {
                 )
             }
         }
+    })
+})
+
+describe("openapi.json token expiry values match the server", () => {
+    type ExpirySchema = { enum?: unknown[]; oneOf?: { enum: unknown[] }[] }
+
+    function expiryValues(path: "/api/v1/tokens" | "/api/v1/tokens/build"): unknown[] {
+        const ref = spec.paths[path].post.requestBody.content["application/json"].schema.items.$ref
+        const schemas = spec.components.schemas as unknown as Record<
+            string,
+            { properties: { expiry_days: ExpirySchema } }
+        >
+        const expiry = schemas[ref.split("/").pop()!].properties.expiry_days
+        return expiry.enum ?? expiry.oneOf!.flatMap((branch) => branch.enum)
+    }
+
+    it.each([
+        { path: "/api/v1/tokens" as const, accepts: isValidExpiryWindow },
+        { path: "/api/v1/tokens/build" as const, accepts: isValidBuildTokenExpiry }
+    ])("POST $path allows exactly the accepted expiry values", ({ path, accepts }) => {
+        const accepted = [...EXPIRY_WINDOWS_DAYS, "never"].filter((value) => accepts(value))
+        expect(new Set(expiryValues(path))).toEqual(new Set(accepted))
     })
 })

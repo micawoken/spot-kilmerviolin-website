@@ -158,7 +158,9 @@ header #search-toggle.is-open .site-header__icon-close {
 }
 @media (prefers-reduced-motion: reduce) {
 	header #search-toggle .site-header__icon-search,
-	header #search-toggle .site-header__icon-close {
+	header #search-toggle .site-header__icon-close,
+	header #search-toggle.is-open .site-header__icon-search,
+	header #search-toggle.is-open .site-header__icon-close {
 		transition: none;
 	}
 }
@@ -192,7 +194,8 @@ header #header-search-form.is-open {
 	transition: opacity 0.15s ease, visibility 0s linear 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-	header #header-search-form {
+	header #header-search-form,
+	header #header-search-form.is-open {
 		transition: none;
 	}
 }
@@ -215,7 +218,8 @@ header.is-search-open .site-header__nav-links {
 	transition: visibility 0s linear 0.15s;
 }
 @media (prefers-reduced-motion: reduce) {
-	header .site-header__nav-links {
+	header .site-header__nav-links,
+	header.is-search-open .site-header__nav-links {
 		transition: none;
 	}
 }
