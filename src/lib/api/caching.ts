@@ -116,14 +116,8 @@ export async function getCache(store_name: string, key: string): Promise<any[] |
     return cached_data.payload
 }
 
-export async function deleteCache(ctx: ExecutionContext, store_name: string, key: string): Promise<void> {
-    const db_cache = await caches.open(store_name)
-    ctx.waitUntil(db_cache.delete(generateCacheKey(key)))
-}
-
 /**
  * Deletes a single entry from the Cache API and resolves once the deletion completes
- * Unlike deleteCache, this does not require an ExecutionContext, so callers control scheduling
  *
  * @param store_name the cache store to delete from
  * @param key the cache key to delete

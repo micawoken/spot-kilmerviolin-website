@@ -12,7 +12,7 @@ vi.mock("../src/lib/api/database", () => ({
     purgeCacheAll: vi.fn(async () => undefined)
 }))
 
-import rebuild, { rebuildCooldownRemaining, RebuildCooldownError } from "../src/lib/api/rebuild.ts"
+import rebuild, { lastRebuildTrigger, rebuildCooldownRemaining, RebuildCooldownError } from "../src/lib/api/rebuild.ts"
 
 const TRIGGER_KEY = "rebuild:last_trigger_ms"
 const settable = env as unknown as Record<string, unknown>
@@ -55,5 +55,24 @@ describe("rebuild cooldown", () => {
         const ttl = (put.mock.calls[0][2] as { expirationTtl: number }).expirationTtl
         expect(ttl).toBeGreaterThan(Number(env.REBUILD_COOLDOWN_SEC))
         await expect(rebuild()).rejects.toBeInstanceOf(RebuildCooldownError)
+    })
+
+    it("keeps a successful trigger for a day so an unfinished build can be reported", async () => {
+        const put = vi.spyOn(env.KV_DB_CACHE, "put")
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }))
+        const before = Date.now()
+
+        await rebuild()
+
+        const ttl = (put.mock.calls[0][2] as { expirationTtl: number }).expirationTtl
+        expect(ttl).toBeGreaterThanOrEqual(24 * 60 * 60)
+        expect(await lastRebuildTrigger()).toBeGreaterThanOrEqual(before)
+    })
+
+    it("reports no trigger after a failed hook", async () => {
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 500 }))
+
+        await expect(rebuild()).rejects.toThrow()
+        expect(await lastRebuildTrigger()).toBeNull()
     })
 })

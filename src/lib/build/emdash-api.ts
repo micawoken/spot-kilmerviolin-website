@@ -24,6 +24,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { memoOnce } from "./memo"
+
 /**
  * A published entry of a routed content collection (`pages` or `posts`)
  */
@@ -222,6 +224,26 @@ export interface ApiListResult {
 }
 
 /**
+ * Yields every published item of a collection, fetching the next cursor page only once the caller
+ * has consumed the current one
+ *
+ * @param collection - the EmDash collection slug
+ * @param options - passed to {@link emdashGet} (e.g. allowMissing, which ends iteration on a 404)
+ * @throws {CmsReadError} when a configured CMS fails the read
+ */
+export async function* publishedItems(collection: string, options: GetOptions = {}): AsyncGenerator<ApiContentItem> {
+    let cursor: string | undefined
+    do {
+        const query = new URLSearchParams({ status: "published", limit: "100" })
+        if (cursor) query.set("cursor", cursor)
+        const result = await emdashGet<ApiListResult>(`/_emdash/api/content/${collection}?${query.toString()}`, options)
+        if (!result?.items) return
+        yield* result.items
+        cursor = result.nextCursor
+    } while (cursor)
+}
+
+/**
  * Normalizes an EmDash slug to a catch-all route param
  */
 export function normalizeSlug(slug: string | null): string | null {
@@ -232,7 +254,7 @@ export function normalizeSlug(slug: string | null): string | null {
 /**
  * Reads an EmDash `reference` field as the referenced item's id
  */
-export function normalizeReference(value: unknown): string | null {
+function normalizeReference(value: unknown): string | null {
     if (typeof value !== "string") return null
     const trimmed = value.trim()
     return trimmed ? trimmed : null
@@ -249,33 +271,22 @@ export function normalizeReference(value: unknown): string | null {
  */
 async function fetchPublishedEntries(collection: string, descriptionField: string): Promise<BuildPage[]> {
     const entries: BuildPage[] = []
-    let cursor: string | undefined
-
-    do {
-        const query = new URLSearchParams({ status: "published", limit: "100" })
-        if (cursor) query.set("cursor", cursor)
-        const result = await emdashGet<ApiListResult>(`/_emdash/api/content/${collection}?${query.toString()}`)
-        if (!result?.items) break
-
-        for (const item of result.items) {
-            const slug = normalizeSlug(item.slug)
-            if (!slug) continue
-            const data = item.data ?? {}
-            const description = data[descriptionField]
-            entries.push({
-                id: item.id,
-                slug,
-                title: typeof data.title === "string" ? data.title : "",
-                description: typeof description === "string" ? description : "",
-                content: data.content ?? [],
-                published_at: typeof data.published_at === "string" ? data.published_at : null,
-                fields: data,
-                designRef: normalizeReference(data.design)
-            })
-        }
-        cursor = result.nextCursor
-    } while (cursor)
-
+    for await (const item of publishedItems(collection)) {
+        const slug = normalizeSlug(item.slug)
+        if (!slug) continue
+        const data = item.data ?? {}
+        const description = data[descriptionField]
+        entries.push({
+            id: item.id,
+            slug,
+            title: typeof data.title === "string" ? data.title : "",
+            description: typeof description === "string" ? description : "",
+            content: data.content ?? [],
+            published_at: typeof data.published_at === "string" ? data.published_at : null,
+            fields: data,
+            designRef: normalizeReference(data.design)
+        })
+    }
     return entries
 }
 
@@ -284,43 +295,23 @@ async function fetchPublishedEntries(collection: string, descriptionField: strin
  *
  * @returns {Promise<BuildPage[]>} the published pages to prerender, in API order
  */
-export function fetchPublishedPages(): Promise<BuildPage[]> {
-    if (!publishedPagesCache) publishedPagesCache = fetchPublishedEntries("pages", "description")
-    return publishedPagesCache
-}
-
-/** Build-time cache backing {@link fetchPublishedPages}. */
-let publishedPagesCache: Promise<BuildPage[]> | null = null
+export const fetchPublishedPages = memoOnce(() => fetchPublishedEntries("pages", "description"))
 
 /**
  * Fetches every published `posts` entry
  *
  * @returns {Promise<BuildPage[]>} the published posts to prerender, in API order
  */
-export function fetchPublishedPosts(): Promise<BuildPage[]> {
-    if (!publishedPostsCache) publishedPostsCache = fetchPublishedEntries("posts", "excerpt")
-    return publishedPostsCache
-}
-
-/** Build-time cache backing {@link fetchPublishedPosts}. */
-let publishedPostsCache: Promise<BuildPage[]> | null = null
+export const fetchPublishedPosts = memoOnce(() => fetchPublishedEntries("posts", "excerpt"))
 
 /**
- * Build-time cache of the General Settings read, for the same reason as {@link getPageHrefMap}
- */
-let settingsCache: Promise<BuildSettings> | null = null
-
-/**
- * Fetches EmDash's built-in General Settings (title, tagline)
+ * Fetches EmDash's built-in General Settings (title, tagline), once per build
  *
  * @returns {Promise<BuildSettings>} the resolved settings, or an empty object
  */
-export function fetchSettings(): Promise<BuildSettings> {
-    if (!settingsCache) {
-        settingsCache = emdashGet<BuildSettings>("/_emdash/api/settings").then((data) => data ?? {})
-    }
-    return settingsCache
-}
+export const fetchSettings = memoOnce(() =>
+    emdashGet<BuildSettings>("/_emdash/api/settings").then((data): BuildSettings => data ?? {})
+)
 
 /**
  * Single-menu envelope (see emdash `handleMenuGet`: `{ ...menu, items }`)
@@ -336,25 +327,20 @@ interface ApiMenu {
 }
 
 /**
- * Build-time cache of every published page/post id
+ * Build-time map of every published page/post id to its on-site path
  */
-let pageHrefCache: Promise<Map<string, string>> | null = null
-
-function getPageHrefMap(): Promise<Map<string, string>> {
-    if (!pageHrefCache) {
-        pageHrefCache = Promise.all([fetchPublishedPages(), fetchPublishedPosts()]).then(([pages, posts]) => {
-            const map = new Map<string, string>()
-            // mirrors the two route-naming rules pages/[...slug].astro applies when it emits these same
-            // entries as static routes: the "home"-slug page owns "/", and every post sits under "/posts/"
-            // (lib/build/route-authority.ts POSTS_PREFIX - inlined here rather than imported, since that
-            // module imports BuildPage's *type* from this one and a value import back would invert it)
-            for (const page of pages) map.set(`pages:${page.id}`, page.slug === "home" ? "/" : `/${page.slug}`)
-            for (const post of posts) map.set(`posts:${post.id}`, `/posts/${post.slug}`)
-            return map
-        })
-    }
-    return pageHrefCache
-}
+const getPageHrefMap = memoOnce(() =>
+    Promise.all([fetchPublishedPages(), fetchPublishedPosts()]).then(([pages, posts]) => {
+        const map = new Map<string, string>()
+        // mirrors the two route-naming rules pages/[...slug].astro applies when it emits these same
+        // entries as static routes: the "home"-slug page owns "/", and every post sits under "/posts/"
+        // (lib/build/route-authority.ts POSTS_PREFIX - inlined here rather than imported, since that
+        // module imports BuildPage's *type* from this one and a value import back would invert it)
+        for (const page of pages) map.set(`pages:${page.id}`, page.slug === "home" ? "/" : `/${page.slug}`)
+        for (const post of posts) map.set(`posts:${post.id}`, `/posts/${post.slug}`)
+        return map
+    })
+)
 
 /**
  * Fetches the top-level items of a named EmDash menu, resolving each to a {label, href} the chrome can

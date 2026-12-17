@@ -74,25 +74,22 @@ const has_record = identity?.id !== undefined && identity?.id !== null
                 <p><a href="/admin/profile" class="col-item-link">&lt; Back to my profile</a></p>
                 <script>
                     import { updateSelfLogin } from "../../../scripts/connector"
-                    import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
+                    import { initFormAction, textField } from "../../../scripts/form_action"
 
                     // Astro hoists this bundled script, so it also runs on the fallback render where the form
                     // is absent; guard against that before wiring up the submit handler
                     const form = document.getElementById("profile-form-reset_login")
                     if (form instanceof HTMLFormElement) {
-                        const message = getTransactionElem()
                         // the sign-in email known server-side; used to confirm the user typed their current email correctly
                         const current_email = form.dataset.currentEmail ?? ""
 
-                        form.addEventListener("submit", async (evt: Event) => {
-                            evt.preventDefault()
-                            message.textContent = "Processing request..."
-                            const form_data = new FormData(form)
-                            disableInput(form)
-                            try {
-                                const old_email = String(form_data.get("old_email") ?? "").trim()
-                                const new_email = String(form_data.get("new_email") ?? "").trim()
-                                const confirm_email = String(form_data.get("confirm_email") ?? "").trim()
+                        initFormAction(form, {
+                            validate: false,
+                            once: true,
+                            run: async (data) => {
+                                const old_email = textField(data, "old_email").trim()
+                                const new_email = textField(data, "new_email").trim()
+                                const confirm_email = textField(data, "confirm_email").trim()
                                 // confirm the user knows their current email (client-side guard; the server changes
                                 // the caller's own record regardless of what is typed here)
                                 if (current_email && old_email.toLowerCase() !== current_email.toLowerCase()) {
@@ -108,11 +105,7 @@ const has_record = identity?.id !== undefined && identity?.id !== null
                                     throw new Error("The new email is the same as your current sign-in email.")
                                 }
                                 await updateSelfLogin(new_email)
-                                message.textContent = "Request succeeded: your sign-in email has been updated. You will be prompted to sign-in when you leave this page."
-                            } catch (error) {
-                                message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                                console.error(error)
-                                enableInput(form)
+                                return "Request succeeded: your sign-in email has been updated. You will be prompted to sign-in when you leave this page."
                             }
                         })
                     }

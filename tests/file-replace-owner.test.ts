@@ -6,15 +6,9 @@
  */
 
 import { describe, it, expect } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 import { addFile, deleteFile, getFileMeta, replaceFile } from "../src/lib/api/files.ts"
 
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 describe("replacing a file", () => {
     it("keeps the original uploader", async () => {

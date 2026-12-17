@@ -802,16 +802,6 @@ export function createAPIPayload(success: boolean, payload: any | null, comment:
 }
 
 /**
- * Creates an error payload
- *
- * @param {string} comment - a comment describing the error
- * @return {APIResponse} the standardized API response object representing an error, with success set to false and payload set to null
- */
-export function errorAPIPayload(comment: string): APIResponse {
-    return createAPIPayload(false, null, comment)
-}
-
-/**
  * Normalizes quotes, straightening them
  *
  * @param value the string to normalize
@@ -841,7 +831,7 @@ export function sanitizeInputStrings<T>(value: T): T {
         // Object.entries yields. Assigning it to an object literal invokes Object.prototype's __proto__
         // setter and swaps the new object's prototype instead of adding a property - so a crafted payload
         // could give a record inherited properties that Object.keys-based extraneous-key validation
-        // (recordTypeAssert) cannot see, while `in` and dotted reads still find them. A null-prototype
+        // (recordTypeAssertComplete) cannot see, while `in` and dotted reads still find them. A null-prototype
         // target has no such setter, and the three keys are skipped outright.
         const cleaned: Record<string, unknown> = Object.create(null)
         for (const [key, element] of Object.entries(value)) {

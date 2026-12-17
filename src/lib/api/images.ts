@@ -38,7 +38,7 @@ export const CANON_LANDSCAPE = { width: 1600, height: 1280 } as const
  * The sharpen strength applied to the final transform when a source is smaller than the canonical canvas
  * and must be enlarged
  */
-export const UPSCALE_SHARPEN = 1
+const UPSCALE_SHARPEN = 1
 
 /**
  * Which canonical shape an image is cropped to

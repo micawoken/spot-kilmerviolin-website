@@ -23,6 +23,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { settle } from "../helpers/build"
 
 /**
  * Fetches a fresh module instance. `fetchComposers`/`fetchAllContributors`/`fetchCompositions` each cache
@@ -49,18 +50,6 @@ function withConfig() {
     vi.stubEnv("CF_ACCESS_CLIENT_ID", "client-1")
     vi.stubEnv("CF_ACCESS_CLIENT_SECRET", "secret-1")
     vi.stubEnv("BUILD_API_TOKEN", "skv_build_tok-1")
-}
-
-/** Settles a read under the fake clock - retries back off, so the clock must be run forward. */
-async function settle<T>(promise: Promise<T>): Promise<T> {
-    const outcome = promise.then(
-        (value) => ({ ok: true, value }) as const,
-        (error: unknown) => ({ ok: false, error }) as const
-    )
-    await vi.runAllTimersAsync()
-    const result = await outcome
-    if (result.ok) return result.value
-    throw result.error
 }
 
 beforeEach(() => {

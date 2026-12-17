@@ -27,19 +27,18 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { TOKEN_PROPS, TOKEN_USAGE_NOTES, tokenKindUsers } from "../../lib/compositor/catalog"
-import { errorMessage } from "../../lib/compositor/design-list"
+import { errorMessage, getJson } from "../../lib/compositor/design-list"
 import { collectTokenUsage } from "../../lib/compositor/lint"
 import { migrateDesign } from "../../lib/compositor/migrations"
 import {
-    columnsStackBreakpointCss,
     isTokenCatalog,
-    tokensToCss,
     type SiteChromeRoles,
     type TokenCatalog,
     type TokenKind
 } from "../../lib/compositor/tokens"
 import { formatLightDark, parseLightDark } from "../../lib/compositor/theme-controls"
 import type { DesignDoc } from "../../lib/compositor/types"
+import { editorPreviewCss } from "./preview-css"
 import { CellControl, RefSelect, type FieldSpec } from "./ThemeEditorControls"
 import {
     BorderSwatches,
@@ -55,18 +54,6 @@ import {
 } from "./ThemePreview"
 
 import "./design-editor.css"
-// Vite `?raw` yields the file's text, same mechanism as DesignEditor.tsx's Puck canvas iframe. Styles
-// the live preview specimens below via a plain `<style>` in the admin document (admin CSP allows
-// `style-src 'self' 'unsafe-inline'`). stripCssComments keeps the source files' dev comments out of that
-// document - see lib/compositor/css.ts.
-import { stripCssComments } from "../../lib/compositor/css"
-import rawCompositorCss from "../../lib/compositor/compositor.css?raw"
-// The PagefindSearch component's shared form styles (styles/search-form.css) - same `?raw` route, since
-// a bare `@import` in compositorCss would not survive that transform.
-import rawSearchFormCss from "../../styles/search-form.css?raw"
-
-const compositorCss = stripCssComments(rawCompositorCss)
-const searchFormCss = stripCssComments(rawSearchFormCss)
 
 const DESIGN_THEME = "/_emdash/api/content/design_theme"
 
@@ -384,19 +371,21 @@ function blankRow(kind: TokenKind): Row {
 
 /** Loads the theme item id, its draft-overlaid tokens, revision token, and how many themes exist. */
 async function fetchTheme(): Promise<{ id: string; catalog: TokenCatalog; rev: string | undefined; count: number }> {
-    const list = await fetch(`${DESIGN_THEME}?limit=100`, { headers: { Accept: "application/json" } })
-    if (!list.ok) throw new Error(`Could not list themes: ${await errorMessage(list)}`)
-    const listBody = (await list.json()) as { data?: { items?: Array<{ id: string }> } }
+    const listBody = await getJson<{ data?: { items?: Array<{ id: string }> } }>(
+        `${DESIGN_THEME}?limit=100`,
+        "Could not list themes"
+    )
     const items = listBody.data?.items ?? []
     if (items.length === 0) throw new Error("No theme item exists. Run the design-collection setup tool to seed one.")
 
     const id = items[0].id
-    const get = await fetch(`${DESIGN_THEME}/${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } })
-    if (!get.ok) throw new Error(`Could not load the theme: ${await errorMessage(get)}`)
-    const getBody = (await get.json()) as { data?: { item?: { data?: { tokens?: unknown } }; _rev?: string } }
-    const tokens = getBody.data?.item?.data?.tokens
+    const itemBody = await getJson<{ data?: { item?: { data?: { tokens?: unknown } }; _rev?: string } }>(
+        `${DESIGN_THEME}/${encodeURIComponent(id)}`,
+        "Could not load the theme"
+    )
+    const tokens = itemBody.data?.item?.data?.tokens
     if (!isTokenCatalog(tokens)) throw new Error("The stored theme is not a valid token catalog and cannot be edited here.")
-    return { id, catalog: tokens, rev: getBody.data?._rev, count: items.length }
+    return { id, catalog: tokens, rev: itemBody.data?._rev, count: items.length }
 }
 
 /** The design collections whose token references the usage scan counts. Drafts count too (see below). */
@@ -409,11 +398,9 @@ const USAGE_COLLECTIONS = ["design_page", "design_template"] as const
 async function fetchDesignUsage(): Promise<Map<string, string[]>> {
     const docs: { label: string; doc: DesignDoc }[] = []
     for (const collection of USAGE_COLLECTIONS) {
-        const res = await fetch(`/_emdash/api/content/${collection}?limit=100`, { headers: { Accept: "application/json" } })
-        if (!res.ok) throw new Error(`Could not list ${collection}: ${await errorMessage(res)}`)
-        const body = (await res.json()) as {
+        const body = await getJson<{
             data?: { items?: Array<{ id: string; slug?: string; data?: { title?: unknown; design?: unknown } }> }
-        }
+        }>(`/_emdash/api/content/${collection}?limit=100`, `Could not list ${collection}`)
         for (const item of body.data?.items ?? []) {
             const title = item.data?.title
             const label = typeof title === "string" && title.trim() !== "" ? title : (item.slug ?? item.id)
@@ -512,8 +499,7 @@ export default function ThemeEditor() {
     // current form state, not the last save.
     const previewCss = useMemo(() => {
         if (!editable) return ""
-        const catalog = toCatalog(editable)
-        return `${tokensToCss(catalog)}\n${compositorCss}\n${searchFormCss}\n${columnsStackBreakpointCss(catalog)}`
+        return editorPreviewCss(toCatalog(editable))
     }, [editable])
 
     useEffect(() => {

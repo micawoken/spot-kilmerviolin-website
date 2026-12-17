@@ -117,7 +117,7 @@ export function isDeathYearConsistent(birth_year: number, death_year: number): b
  * "B", so "Bb" is B-flat. This is why normalization (see normalizePitchRange) uppercases only the note
  * letter and never the accidental - uppercasing the whole string would corrupt flats.
  */
-export const PITCH_RANGE_PATTERN = /^([A-Ga-g])([#b]?)(\d{1,2})-([A-Ga-g])([#b]?)(\d{1,2})$/
+const PITCH_RANGE_PATTERN = /^([A-Ga-g])([#b]?)(\d{1,2})-([A-Ga-g])([#b]?)(\d{1,2})$/
 
 /** Semitone value (0=C .. 11=B) of each natural note letter, using scientific pitch notation's convention
  *  that the octave begins at C (so B is the last note of an octave, not the first). Also used by
@@ -186,7 +186,7 @@ export function normalizePitchRange(value: string): string {
 /**
  * Pattern matching a positive 1-2 digit integer, the alternative input form for a position
  */
-export const POSITION_INTEGER_PATTERN = /^[1-9][0-9]?$/
+const POSITION_INTEGER_PATTERN = /^[1-9][0-9]?$/
 
 /**
  * Pattern matching a Roman numeral representing 1-99, the canonical stored form for a position
@@ -211,7 +211,7 @@ export function isValidPosition(value: string): boolean {
  * @param {number} value - the integer to convert
  * @returns {string} - the Roman numeral
  */
-export function integerToRoman(value: number): string {
+function integerToRoman(value: number): string {
     const table: [number, string][] = [
         [90, "XC"],
         [50, "L"],

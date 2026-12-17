@@ -7,7 +7,8 @@
 /// <reference path="../src/lib/api/types.d.ts" />
 
 import { describe, it, expect, beforeAll, vi } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { createExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 
 vi.mock("../src/lib/api/access_iam_mgmt", () => ({
     add_user: vi.fn(async () => undefined),
@@ -55,12 +56,6 @@ revoked_date INTEGER,
 FOREIGN KEY (contributor_id) REFERENCES contributors(contributor_id) ON UPDATE CASCADE ON DELETE CASCADE
 );`
 
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 /** Adds an active contributor with one live token; returns its id and the token secret */
 async function seed(name: string, admin = false): Promise<{ id: number; secret: string }> {

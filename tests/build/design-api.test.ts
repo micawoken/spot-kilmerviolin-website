@@ -25,6 +25,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 import { NOT_FOUND_PAGE_SLUG, partitionDesignPages, type BuildDesignPage } from "../../src/lib/build/design-api"
+import { json, settle } from "../helpers/build"
 import { emptyDesignDoc } from "../../src/lib/compositor/migrations"
 
 /**
@@ -39,11 +40,6 @@ async function freshApis() {
     return { ...designApi, CmsReadError: emdashApi.CmsReadError }
 }
 
-/** A JSON Response, as EmDash's API would return it. */
-function json(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-}
-
 /**
  * One `design_template` item as the list API returns it
  */
@@ -54,20 +50,6 @@ function templateItem(overrides: Record<string, unknown> = {}): Record<string, u
         status: "published",
         data: { title: "Article", collection: "pages", is_default: 0, design: emptyDesignDoc(), ...overrides }
     }
-}
-
-/**
- * Settles a read under the fake clock
- */
-async function settle<T>(promise: Promise<T>): Promise<T> {
-    const outcome = promise.then(
-        (value) => ({ ok: true, value }) as const,
-        (error: unknown) => ({ ok: false, error }) as const
-    )
-    await vi.runAllTimersAsync()
-    const result = await outcome
-    if (result.ok) return result.value
-    throw result.error
 }
 
 beforeEach(() => {

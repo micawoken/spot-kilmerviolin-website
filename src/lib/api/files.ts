@@ -462,19 +462,3 @@ export async function getStorageUsage(): Promise<{ used: number; max: number }> 
     const used = await getR2Usage()
     return { used, max: MAX_R2_STORAGE_BYTES }
 }
-
-/**
- * Computes current bucket usage from a fresh R2 scan, refreshing the cached listing as it goes
- *
- *
- * @param {ExecutionContext} ctx - the Cloudflare Worker ExecutionContext, used to schedule cache writes
- * @returns {Promise<number>} the total number of bytes stored in the bucket
- */
-export async function computeUsage(ctx: ExecutionContext): Promise<number> {
-    // always scan R2 directly (never cache-first) so the usage figure reflects the bucket's true state
-    const records = await _listFromR2()
-    // refresh the faster cache layers with what we just scanned, so the result is cached for later reads
-    ctx.waitUntil(putCache(FILES_CACHE_STORE, FILES_LIST_KEY, records, "", true))
-    ctx.waitUntil(setKey(FILES_LIST_KEY, records, "json"))
-    return records.reduce((total, file) => total + file.size, 0)
-}

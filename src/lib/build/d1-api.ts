@@ -27,6 +27,7 @@
 
 import { CONTRIBUTOR_SCHEMA, isHiddenContributor, redactProtected } from "./d1-schema"
 import { stripSentinelComposerData } from "../api/composer_sentinel"
+import { memoOnce } from "./memo"
 
 /** Resolved build-time API configuration; null when any of the four env vars is unset. */
 interface BuildApiConfig {
@@ -76,7 +77,7 @@ function getConfig(): BuildApiConfig | null {
  * How long a single query may wait before the build gives up. Sized as a conventional REST timeout -
  * see the module header for why this is deliberately NOT emdash-api.ts's 75s cold-start figure.
  */
-export const BUILD_API_READ_TIMEOUT_MS = 20_000
+const BUILD_API_READ_TIMEOUT_MS = 20_000
 
 /** Total attempts per query (one initial + two retries), for transient failures only (see isRetryable). */
 const READ_ATTEMPTS = 3
@@ -178,45 +179,27 @@ async function fetchFullCollection<T>(path: string): Promise<T[] | null> {
 
 /**
  * Fetches every composer record (sentinels have data filtered out)
- * Cached for the life of one build process (see {@link composersCache})
+ * Cached for the life of one build process; the stripped array is cached, so callers share one reference
  *
  * @returns every composer, or null when the build API is unconfigured
  * @throws {BuildTokenReadError} when configured but the read fails
  */
-export function fetchComposers(): Promise<ComposerRecord[] | null> {
-    if (!composersCache) {
-        composersCache = fetchFullCollection<ComposerRecord>("/api/v1/composers").then((composers) =>
-            composers === null
-                ? null
-                : composers.map((record) => stripSentinelComposerData(record) as unknown as ComposerRecord)
-        )
-    }
-    return composersCache
-}
-
-/**
- * Build-time cache backing {@link fetchComposers} - holds the already-stripped result, not the raw read,
- * so repeated calls within one build return the identical array reference (a fresh `.map()` on every call
- * would otherwise break reference-identity memoization). Same rationale as design-api.ts's `themeCache`/
- * `pageHrefCache`.
- */
-let composersCache: Promise<ComposerRecord[] | null> | null = null
+export const fetchComposers = memoOnce<ComposerRecord[] | null>(() =>
+    fetchFullCollection<ComposerRecord>("/api/v1/composers").then((composers) =>
+        composers === null
+            ? null
+            : composers.map((record) => stripSentinelComposerData(record) as unknown as ComposerRecord)
+    )
+)
 
 /**
  * Fetches every contributor record, unredacted, hidden or not
- *
- * Cached for the life of one build process (see {@link allContributorsCache}).
+ * Cached for the life of one build process
  *
  * @returns every contributor, unredacted, or null when the build API is unconfigured
  * @throws {BuildTokenReadError} when configured but the read fails
  */
-export function fetchAllContributors(): Promise<ContributorRecord[] | null> {
-    if (!allContributorsCache) allContributorsCache = fetchFullCollection<ContributorRecord>("/api/v1/contributors")
-    return allContributorsCache
-}
-
-/** Build-time cache backing {@link fetchAllContributors} (and, through it, {@link fetchContributors}) - same rationale as {@link composersCache}. */
-let allContributorsCache: Promise<ContributorRecord[] | null> | null = null
+export const fetchAllContributors = memoOnce(() => fetchFullCollection<ContributorRecord>("/api/v1/contributors"))
 
 /**
  * Fetches the contributor records eligible for their own public page: every contributor NOT tagged
@@ -235,16 +218,9 @@ export async function fetchContributors(): Promise<ContributorRecord[] | null> {
 
 /**
  * Fetches every composition, in its already-resolved record shape
- *
- * Cached for the life of one build process (see {@link compositionsCache})
+ * Cached for the life of one build process
  *
  * @returns every composition, or null when the build API is unconfigured
  * @throws {BuildTokenReadError} when configured but the read fails
  */
-export function fetchCompositions(): Promise<CompositionRecord[] | null> {
-    if (!compositionsCache) compositionsCache = fetchFullCollection<CompositionRecord>("/api/v1/works")
-    return compositionsCache
-}
-
-/** Build-time cache backing {@link fetchCompositions} - same rationale as {@link composersCache}. */
-let compositionsCache: Promise<CompositionRecord[] | null> | null = null
+export const fetchCompositions = memoOnce(() => fetchFullCollection<CompositionRecord>("/api/v1/works"))

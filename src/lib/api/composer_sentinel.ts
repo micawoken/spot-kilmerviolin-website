@@ -38,9 +38,6 @@ const UNKNOWN_COMPOSER_ALIASES = new Set(["unknown", "unknown composer", "unk", 
 /** Spellings for a work with no individual composer (the folk/anonymous-authorship case) */
 const TRADITIONAL_COMPOSER_ALIASES = new Set(["traditional", "trad"])
 
-/** The two canonical name-only "no data" composer identities */
-export const SENTINEL_COMPOSER_NAMES: readonly string[] = ["Unknown", "Traditional"]
-
 /**
  * Collapses a composer-name cell to one of the two canonical sentinel names - Unknown and Traditional if matched
  */

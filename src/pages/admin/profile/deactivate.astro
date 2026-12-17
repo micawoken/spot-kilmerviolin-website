@@ -71,34 +71,27 @@ const has_record = identity?.id !== undefined && identity?.id !== null
                 <p><a href="/admin/profile" class="col-item-link">&lt; Back to my profile</a></p>
                 <script>
                     import { deactivateSelf } from "../../../scripts/connector"
-                    import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
+                    import { initFormAction } from "../../../scripts/form_action"
 
                     // Astro hoists this bundled script, so it also runs on the fallback render where the form
                     // is absent; guard against that before wiring up the submit handler
                     const form = document.getElementById("profile-form-deactivate")
                     if (form instanceof HTMLFormElement) {
-                        const message = getTransactionElem()
                         const confirm_box = document.getElementById("profile-form-deactivate-confirm")
 
-                        form.addEventListener("submit", async (evt: Event) => {
-                            evt.preventDefault()
-                            // require the explicit approval checkbox before acting
-                            if (!(confirm_box instanceof HTMLInputElement) || !confirm_box.checked) {
-                                message.textContent = "Please check the box to confirm you want to deactivate your account."
-                                return
-                            }
-                            if (!confirm("Are you sure you want to deactivate your account?")) {
-                                return
-                            }
-                            message.textContent = "Processing request..."
-                            disableInput(form)
-                            try {
+                        initFormAction(form, {
+                            validate: false,
+                            once: true,
+                            precheck: () => {
+                                // require the explicit approval checkbox before acting
+                                if (!(confirm_box instanceof HTMLInputElement) || !confirm_box.checked) {
+                                    return "Please check the box to confirm you want to deactivate your account."
+                                }
+                                return confirm("Are you sure you want to deactivate your account?")
+                            },
+                            run: async () => {
                                 await deactivateSelf()
-                                message.textContent = "Request succeeded: your account has been deactivated. Your access is now read-only."
-                            } catch (error) {
-                                message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                                console.error(error)
-                                enableInput(form)
+                                return "Request succeeded: your account has been deactivated. Your access is now read-only."
                             }
                         })
                     }

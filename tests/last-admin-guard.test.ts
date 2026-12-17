@@ -7,7 +7,7 @@
 /// <reference path="../src/lib/api/types.d.ts" />
 
 import { describe, it, expect, beforeAll } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 
 import { exec_string, getRecord, CONTRIBUTOR } from "../src/lib/api/d1.ts"
 import {
@@ -38,12 +38,6 @@ entry_date INTEGER NOT NULL,
 change_date INTEGER NOT NULL
 );`
 
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 function makeContributor(name: string, admin: boolean): Contributor {
     return {

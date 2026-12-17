@@ -126,76 +126,26 @@ const prefill_failed = Boolean(id) && may_prefill && !use_id
                 Your request status will show here after you press "Submit".
             </p>
             <script>
-                import {
-                    getForm,
-                    genHandler,
-                    getTransactionElem,
-                    retrieveObjectFromIDEntry,
-                    prefillForm,
-                    emitError
-                } from "../../../scripts/interface"
-                import { APIOpCode } from "../../../scripts/connector"
-                import { attachKeywordSearchInline } from "../../../scripts/keyword_search"
-                // patch in editing/updating form (partial edits via PATCH)
-                const edit_form = getForm("contributor_partial", APIOpCode.UPDATE_PARTIAL)
-                edit_form.addEventListener(
-                    "submit",
-                    genHandler(edit_form, getTransactionElem(), APIOpCode.UPDATE_PARTIAL, "contributor_partial")
-                )
-                // patch in id entry form
-                const id_entry_form = getForm("contributor_partial", APIOpCode.READ)
-                id_entry_form.addEventListener("submit", async (evt: Event) => {
-                    evt.preventDefault()
-                    try {
-                        const record = (await retrieveObjectFromIDEntry(
-                            id_entry_form,
-                            "contributor_partial"
-                        )) as Partial<ContributorRecord> | null
-                        if (!record) {
-                            throw new Error("No record retrieved for the entered ID, cannot prefill edit form")
-                        }
-                        // client-side edit-permission gate: a non-admin may only load their own record into the
-                        // edit form
-                        const contributor_form = document.getElementById("generic-form-contributors")
-                        const acting_is_admin =
-                            contributor_form instanceof HTMLElement && contributor_form.dataset.isAdmin === "true"
-                        const acting_self_id =
-                            contributor_form instanceof HTMLElement ? (contributor_form.dataset.selfId ?? "") : ""
-                        if (!acting_is_admin && acting_self_id !== "" && String(record.id) !== acting_self_id) {
+                import { initEntityEdit } from "../../../scripts/entity_pages"
+
+                initEntityEdit("contributor_partial", {
+                    // a non-admin may only load their own record into the edit form
+                    assertEditable: (record, edit_form) => {
+                        const self_id = edit_form.dataset.selfId ?? ""
+                        if (edit_form.dataset.isAdmin !== "true" && self_id !== "" && String(record.id) !== self_id) {
                             throw new Error(
                                 `You are not authorized to edit contributor #${record.id}. You may only edit your own contributor record.`
                             )
                         }
-                        // populate the fields, and hide the input form
-                        prefillForm("contributor_partial", record)
-                        document.getElementById("generic-form-contributors")?.classList.remove("hidden")
-                        // the warning only applies while the loaded record is the acting user's own
+                    },
+                    // the warning only applies while the loaded record is the acting user's own
+                    onPrefilled: (record, edit_form) => {
+                        const self_id = edit_form.dataset.selfId ?? ""
                         document
                             .getElementById("contributor-self-edit-warning")
-                            ?.classList.toggle(
-                                "hidden",
-                                !(acting_self_id !== "" && String(record.id) === acting_self_id)
-                            )
-                        // hiding the id-entry container also hides its embedded keyword-search helper
-                        document.getElementById("generic-form-id-entry-container")?.classList.add("hidden")
-                    } catch (error) {
-                        console.error(error)
-                        emitError(error instanceof Error ? error : new Error(String(error)), "transaction-status")
+                            ?.classList.toggle("hidden", !(self_id !== "" && String(record.id) === self_id))
                     }
                 })
-                // keyword lookup scoped to contributors; selecting a hit fills the ID box and submits the ID entry
-                // form (prefilling the edit form on this page) rather than navigating away
-                attachKeywordSearchInline(
-                    "form-id-entry-search-input",
-                    "form-id-entry-search-button",
-                    "form-id-entry-search-results",
-                    () => "contributors",
-                    (result) => {
-                        const id_input = document.getElementById("form-id-entry-id")
-                        if (id_input instanceof HTMLInputElement) id_input.value = String(result.id)
-                        id_entry_form.requestSubmit()
-                    }
-                )
             </script>
         </main>
         <AdminFooter />

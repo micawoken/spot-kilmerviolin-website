@@ -225,17 +225,36 @@ function tokenSelect(theme: TokenCatalog, kind: TokenKind, label: string, option
     }
 }
 
+/** The radius/border/shadow selects shared by `Section` and the image components. */
+function frameFields(theme: TokenCatalog) {
+    return {
+        radius: tokenSelect(theme, "radius", "Corner radius", true),
+        border: tokenSelect(theme, "borders", "Border", true),
+        shadow: tokenSelect(theme, "shadows", "Shadow", true)
+    }
+}
+
 // --- Component render props -----------------------------------------------------------------------
 
-interface SectionProps {
-    background: string
-    paddingY: string
+/** Props set by `frameFields`. */
+interface FrameProps {
     /** a `radius` token name, or "" for no rounding (the pre-existing, unstyled default). */
     radius: string
     /** a `borders` token name, or "" for no border (the pre-existing default). */
     border: string
     /** a `shadows` token name, or "" for no shadow (the pre-existing default). */
     shadow: string
+}
+interface ImageFrameProps extends FrameProps {
+    aspect: "original" | "landscape" | "portrait"
+    size: ImageSizePreset
+    /** "yes" renders `fetchPriority="high" loading="eager"` - for the one image, if any, that sits
+     *  above the fold. "no" (the default) renders neither attribute. */
+    priority: "yes" | "no"
+}
+interface SectionProps extends FrameProps {
+    background: string
+    paddingY: string
     content: SlotRender
 }
 interface ColumnsProps {
@@ -266,6 +285,19 @@ interface RichTextProps {
     /** PT block array on the build path (stored form); a Puck-rendered ReactNode in the editor canvas. */
     body: PortableTextBlock[] | ReactNode
 }
+/** The `aspect` select shared by `Image`, `ContentImage`, and `MediaText`. */
+function aspectSelect() {
+    return {
+        type: "select" as const,
+        label: "Aspect",
+        options: [
+            { label: "Original", value: "original" },
+            { label: "Landscape", value: "landscape" },
+            { label: "Portrait", value: "portrait" }
+        ]
+    }
+}
+
 /** The `size` select shared by `Image`, `ContentImage`, and `MediaText` - same options, different default. */
 function imageSizeSelect() {
     return {
@@ -294,20 +326,9 @@ function imagePrioritySelect() {
     }
 }
 
-interface ImageProps {
+interface ImageProps extends ImageFrameProps {
     media?: MediaValue
     alt: string
-    aspect: "original" | "landscape" | "portrait"
-    size: ImageSizePreset
-    /** a `radius` token name, or "" for no rounding (the pre-existing, unstyled default). */
-    radius: string
-    /** a `borders` token name, or "" for no border (the pre-existing default). */
-    border: string
-    /** a `shadows` token name, or "" for no shadow (the pre-existing default). */
-    shadow: string
-    /** "yes" renders `fetchPriority="high" loading="eager"` - for the one image, if any, that sits
-     *  above the fold. "no" (the default) renders neither attribute. */
-    priority: "yes" | "no"
 }
 interface ButtonProps {
     label: string
@@ -341,19 +362,8 @@ interface ContentTextProps {
 interface ContentRichTextProps {
     field: string
 }
-interface ContentImageProps {
+interface ContentImageProps extends ImageFrameProps {
     field: string
-    aspect: "original" | "landscape" | "portrait"
-    size: ImageSizePreset
-    /** a `radius` token name, or "" for no rounding (the pre-existing, unstyled default). */
-    radius: string
-    /** a `borders` token name, or "" for no border (the pre-existing default). */
-    border: string
-    /** a `shadows` token name, or "" for no shadow (the pre-existing default). */
-    shadow: string
-    /** "yes" renders `fetchPriority="high" loading="eager"` - for the one image, if any, that sits
-     *  above the fold. "no" (the default) renders neither attribute. */
-    priority: "yes" | "no"
 }
 interface ContentFieldProps {
     field: string
@@ -439,22 +449,11 @@ interface SuggestChangesProps {
     /** prepended to the resolved field value with no separator, mirroring ContentField's prefix. */
     subjectPrefix: string
 }
-interface MediaTextProps {
+/** The frame props apply to the media side only (the text side has no frame). */
+interface MediaTextProps extends ImageFrameProps {
     field: string
-    aspect: "original" | "landscape" | "portrait"
     imagePosition: "start" | "end"
     content: SlotRender
-    size: ImageSizePreset
-    /** a `radius` token name, or "" for no rounding (the pre-existing, unstyled default). Applies to the
-     *  media side only (the text side has no frame to round). */
-    radius: string
-    /** a `borders` token name, or "" for no border (the pre-existing default). Media side only. */
-    border: string
-    /** a `shadows` token name, or "" for no shadow (the pre-existing default). Media side only. */
-    shadow: string
-    /** "yes" renders `fetchPriority="high" loading="eager"` - for the one image, if any, that sits
-     *  above the fold. "no" (the default) renders neither attribute. */
-    priority: "yes" | "no"
 }
 
 const BUNDLED_FILE_PREFIX = "/files/"
@@ -534,9 +533,7 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
             fields: {
                 background: tokenSelect(theme, "colors", "Background", true),
                 paddingY: tokenSelect(theme, "space", "Vertical padding"),
-                radius: tokenSelect(theme, "radius", "Corner radius", true),
-                border: tokenSelect(theme, "borders", "Border", true),
-                shadow: tokenSelect(theme, "shadows", "Shadow", true),
+                ...frameFields(theme),
                 content: { type: "slot" as const }
             },
             defaultProps: { background: "", paddingY: "section", radius: "", border: "", shadow: "", content: [] },
@@ -680,19 +677,9 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
                     ? { type: "custom" as const, label: "Image", render: mediaPickerRender }
                     : { type: "text" as const, label: "Image" },
                 alt: { type: "text" as const, label: "Alt text (required)" },
-                aspect: {
-                    type: "select" as const,
-                    label: "Aspect",
-                    options: [
-                        { label: "Original", value: "original" },
-                        { label: "Landscape", value: "landscape" },
-                        { label: "Portrait", value: "portrait" }
-                    ]
-                },
+                aspect: aspectSelect(),
                 size: imageSizeSelect(),
-                radius: tokenSelect(theme, "radius", "Corner radius", true),
-                border: tokenSelect(theme, "borders", "Border", true),
-                shadow: tokenSelect(theme, "shadows", "Shadow", true),
+                ...frameFields(theme),
                 priority: imagePrioritySelect()
             },
             // "full" preserves this component's pre-existing (unstyled, max-width:100%) behavior.
@@ -1113,19 +1100,9 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
             label: "Content image",
             fields: {
                 field: outletFieldSelect(context?.fields, OUTLET_PROPS.ContentImage),
-                aspect: {
-                    type: "select" as const,
-                    label: "Aspect",
-                    options: [
-                        { label: "Original", value: "original" },
-                        { label: "Landscape", value: "landscape" },
-                        { label: "Portrait", value: "portrait" }
-                    ]
-                },
+                aspect: aspectSelect(),
                 size: imageSizeSelect(),
-                radius: tokenSelect(theme, "radius", "Corner radius", true),
-                border: tokenSelect(theme, "borders", "Border", true),
-                shadow: tokenSelect(theme, "shadows", "Shadow", true),
+                ...frameFields(theme),
                 priority: imagePrioritySelect()
             },
             // "full" preserves this outlet's pre-existing (unstyled, max-width:100%) behavior.
@@ -1314,15 +1291,7 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
             label: "Media + text",
             fields: {
                 field: outletFieldSelect(context?.fields, OUTLET_PROPS.MediaText),
-                aspect: {
-                    type: "select" as const,
-                    label: "Aspect",
-                    options: [
-                        { label: "Original", value: "original" },
-                        { label: "Landscape", value: "landscape" },
-                        { label: "Portrait", value: "portrait" }
-                    ]
-                },
+                aspect: aspectSelect(),
                 imagePosition: {
                     type: "select" as const,
                     label: "Image position",
@@ -1332,9 +1301,7 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
                     ]
                 },
                 size: imageSizeSelect(),
-                radius: tokenSelect(theme, "radius", "Corner radius", true),
-                border: tokenSelect(theme, "borders", "Border", true),
-                shadow: tokenSelect(theme, "shadows", "Shadow", true),
+                ...frameFields(theme),
                 priority: imagePrioritySelect(),
                 content: { type: "slot" as const }
             },

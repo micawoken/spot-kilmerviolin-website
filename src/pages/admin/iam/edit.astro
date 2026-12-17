@@ -96,38 +96,24 @@ const prefill_email = emailFromParam(Astro.url)
             </p>
             <script>
                 import { updateRoles } from "../../../scripts/connector"
-                import { attachFormValidation, validateFormFields } from "../../../scripts/form_validate"
-                import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
+                import { initFormAction, textField } from "../../../scripts/form_action"
 
                 const form = document.getElementById("iam-form-edit") as HTMLFormElement
-                const message = getTransactionElem()
 
-                // live inline format validation (email + comma-separated role lists), mirroring the entity forms
-                attachFormValidation(form)
-
-                const parseRoles = (raw: FormDataEntryValue | null): string[] =>
-                    String(raw ?? "")
+                const parseRoles = (raw: string): string[] =>
+                    raw
                         .split(",")
                         .map((role) => role.trim())
                         .filter((role) => role !== "")
 
-                form.addEventListener("submit", async (evt: Event) => {
-                    evt.preventDefault()
-                    // submit gate: reject malformed fields with inline hints before sending the request
-                    if (!validateFormFields(form)) {
-                        message.textContent = "Please correct the highlighted fields and try again."
-                        return
-                    }
-                    message.textContent = "Processing request..."
-                    const form_data = new FormData(form)
-                    disableInput(form)
-                    try {
-                        const email = String(form_data.get("email") ?? "")
+                initFormAction(form, {
+                    run: async (data) => {
+                        const email = textField(data, "email")
                         if (!email) {
                             throw new Error("An identity email address is required")
                         }
-                        const roles_add = parseRoles(form_data.get("roles_add"))
-                        const roles_remove = parseRoles(form_data.get("roles_remove"))
+                        const roles_add = parseRoles(textField(data, "roles_add"))
+                        const roles_remove = parseRoles(textField(data, "roles_remove"))
                         if (roles_add.length === 0 && roles_remove.length === 0) {
                             throw new Error("Specify at least one role to add or remove")
                         }
@@ -140,12 +126,7 @@ const prefill_email = emailFromParam(Astro.url)
                             roles_operation.remove = { [email]: roles_remove }
                         }
                         await updateRoles(roles_operation)
-                        message.textContent = `Request succeeded: updated roles for ${email}`
-                    } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                        console.error(error)
-                    } finally {
-                        enableInput(form)
+                        return `Request succeeded: updated roles for ${email}`
                     }
                 })
             </script>

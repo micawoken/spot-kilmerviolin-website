@@ -72,38 +72,19 @@ const prefill_email = emailFromParam(Astro.url)
             </p>
             <script>
                 import { activateIdentity } from "../../../scripts/connector"
-                import { disableInput, enableInput, getTransactionElem } from "../../../scripts/interface"
-                import { attachFormValidation, validateFormFields } from "../../../scripts/form_validate"
+                import { initFormAction, textField } from "../../../scripts/form_action"
 
                 const form = document.getElementById("user-form-activate") as HTMLFormElement
-                const message = getTransactionElem()
 
-                // live inline email validation, mirroring the entity forms
-                attachFormValidation(form)
-
-                form.addEventListener("submit", async (evt: Event) => {
-                    evt.preventDefault()
-                    // submit gate: reject a malformed email with an inline hint before sending the request
-                    if (!validateFormFields(form)) {
-                        message.textContent = "Please correct the highlighted fields and try again."
-                        return
-                    }
-                    message.textContent = "Processing request..."
-                    const form_data = new FormData(form)
-                    disableInput(form)
-                    try {
-                        const email = String(form_data.get("email") ?? "")
+                initFormAction(form, {
+                    run: async (data) => {
+                        const email = textField(data, "email")
                         if (!email) {
                             throw new Error("An identity email address is required")
                         }
                         // maps the identity email to the contributor record and marks it active
                         await activateIdentity([email])
-                        message.textContent = `Request succeeded: activated the account for ${email}`
-                    } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
-                        console.error(error)
-                    } finally {
-                        enableInput(form)
+                        return `Request succeeded: activated the account for ${email}`
                     }
                 })
             </script>

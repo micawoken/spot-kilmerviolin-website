@@ -147,40 +147,10 @@ export const prerender = true
 </style>
 
 <script>
-    import { matchesFacets, parseFacetQuery, type FacetEntry } from "../lib/search/facets"
+    import { matchesFacets, parseFacetQuery } from "../lib/search/facets"
     import { clearJumpLink, renderJumpLink } from "../lib/search/jump"
-    import {
-        computePageWindow,
-        dedupeByUrl,
-        normalizeUrl,
-        withPage,
-        withShowAll,
-        type PageWindow
-    } from "../lib/search/pagination"
-
-    let pagefind: PagefindApi | null = null
-
-    async function loadPagefind(): Promise<PagefindApi> {
-        if (!pagefind) {
-            // The path is built at runtime (not a string literal) so neither Vite nor TypeScript tries to
-            // resolve this module now; generated post build
-            const pagefindPath = "/pagefind/pagefind.js"
-            const mod = (await import(/* @vite-ignore */ pagefindPath)) as PagefindApi
-            await mod.init()
-            pagefind = mod
-        }
-        return pagefind
-    }
-
-    /** Lazily loaded, cached for the page's lifetime */
-    let facetsCache: FacetEntry[] | null = null
-    async function loadFacets(): Promise<FacetEntry[]> {
-        if (!facetsCache) {
-            const response = await fetch("/search/advanced/db-search-index.json")
-            facetsCache = response.ok ? ((await response.json()) as FacetEntry[]) : []
-        }
-        return facetsCache
-    }
+    import { computePageWindow, dedupeByUrl, normalizeUrl } from "../lib/search/pagination"
+    import { loadFacets, loadPagefind, pageStatusText, renderPagination } from "../lib/search/results"
 
     const TYPE_LABELS: Record<string, string> = {
         page: "Pages",
@@ -204,12 +174,6 @@ export const prerender = true
         const url = new URL(location.href)
         url.search = params.toString()
         history.replaceState(null, "", url)
-    }
-
-    function pageStatusText(pageWindow: PageWindow): string {
-        const noun = pageWindow.totalCount === 1 ? "result" : "results"
-        if (pageWindow.showingAll) return `${pageWindow.totalCount} ${noun}`
-        return `${pageWindow.start + 1}–${pageWindow.end} of ${pageWindow.totalCount} ${noun}`
     }
 
     // Wrapped in a function (rather than narrowing inline at module scope) so the guard clause's narrowing
@@ -321,42 +285,9 @@ export const prerender = true
             resultsEl.appendChild(item)
         }
 
-        function renderPagination(pageWindow: PageWindow, params: URLSearchParams): void {
-            paginationEl.replaceChildren()
-            if (pageWindow.totalPages <= 1 && pageWindow.showingAll) return
-            const goTo = (nextParams: URLSearchParams): void => {
-                setUrlParams(nextParams)
-                void runSearch(inputEl.value.trim(), nextParams)
-            }
-            const nav = document.createElement("div")
-            nav.className = "search-pagination"
-            if (!pageWindow.showingAll) {
-                const prev = document.createElement("button")
-                prev.type = "button"
-                prev.textContent = "← Previous"
-                prev.disabled = pageWindow.page <= 1
-                prev.addEventListener("click", () => goTo(withPage(params, pageWindow.page - 1)))
-                nav.appendChild(prev)
-
-                const label = document.createElement("span")
-                label.textContent = `Page ${pageWindow.page} of ${pageWindow.totalPages}`
-                nav.appendChild(label)
-
-                const next = document.createElement("button")
-                next.type = "button"
-                next.textContent = "Next →"
-                next.disabled = pageWindow.page >= pageWindow.totalPages
-                next.addEventListener("click", () => goTo(withPage(params, pageWindow.page + 1)))
-                nav.appendChild(next)
-            }
-            const toggle = document.createElement("button")
-            toggle.type = "button"
-            toggle.textContent = pageWindow.showingAll ? "Show paginated" : `Show all ${pageWindow.totalCount}`
-            toggle.addEventListener("click", () =>
-                goTo(pageWindow.showingAll ? withPage(params, 1) : withShowAll(params))
-            )
-            nav.appendChild(toggle)
-            paginationEl.appendChild(nav)
+        function goTo(params: URLSearchParams): void {
+            setUrlParams(params)
+            void runSearch(inputEl.value.trim(), params)
         }
 
         function renderItemsPaged(items: ResultItem[], params: URLSearchParams): void {
@@ -370,7 +301,7 @@ export const prerender = true
             for (const item of items.slice(pageWindow.start, pageWindow.end)) {
                 renderResult(item.url, item.title, item.excerptHtml)
             }
-            renderPagination(pageWindow, params)
+            renderPagination(paginationEl, pageWindow, params, goTo)
         }
 
         async function runDatabaseModeSearch(
@@ -433,7 +364,7 @@ export const prerender = true
             for (const item of items.slice(pageWindow.start, pageWindow.end)) {
                 renderResult(item.url, item.title, item.excerptHtml)
             }
-            renderPagination(pageWindow, params)
+            renderPagination(paginationEl, pageWindow, params, goTo)
         }
 
         async function runSearch(query: string, params: URLSearchParams = currentParams()): Promise<void> {

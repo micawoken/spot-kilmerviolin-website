@@ -233,7 +233,7 @@ const KIND_SEGMENT: Record<TokenKind, string> = {
 /**
  * Token names are kebab-case slugs
  */
-export const TOKEN_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const TOKEN_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Whether a string is a valid kebab-case token name (see TOKEN_NAME_PATTERN). */
 export function isValidTokenName(name: string): boolean {
@@ -518,29 +518,34 @@ function isButtonVariantToken(value: unknown): value is ButtonVariantToken {
     )
 }
 
+/** Every SiteChromeRoles key; a Record, so a role added to the interface but not here fails to compile */
+const SITE_CHROME_KEYS: Record<keyof SiteChromeRoles, true> = {
+    pageBackground: true,
+    bodyText: true,
+    linkColor: true,
+    linkHoverColor: true,
+    mutedText: true,
+    footerBackground: true,
+    hairlineBorder: true,
+    headingTypography: true,
+    paragraphTypography: true,
+    horizontalSpace: true,
+    horizontalSpaceInset: true,
+    horizontalSpaceContentInset: true,
+    horizontalSpaceItemGap: true,
+    horizontalSpaceControl: true,
+    verticalSpaceSection: true,
+    verticalSpaceHeader: true,
+    verticalSpaceFooter: true,
+    verticalSpaceItemGap: true,
+    verticalSpaceControl: true,
+    verticalSpaceStatic: true
+}
+
 function isSiteChromeRoles(value: unknown): value is SiteChromeRoles {
     return (
         isRecord(value) &&
-        (value.pageBackground === undefined || typeof value.pageBackground === "string") &&
-        (value.bodyText === undefined || typeof value.bodyText === "string") &&
-        (value.linkColor === undefined || typeof value.linkColor === "string") &&
-        (value.linkHoverColor === undefined || typeof value.linkHoverColor === "string") &&
-        (value.mutedText === undefined || typeof value.mutedText === "string") &&
-        (value.footerBackground === undefined || typeof value.footerBackground === "string") &&
-        (value.hairlineBorder === undefined || typeof value.hairlineBorder === "string") &&
-        (value.headingTypography === undefined || typeof value.headingTypography === "string") &&
-        (value.paragraphTypography === undefined || typeof value.paragraphTypography === "string") &&
-        (value.horizontalSpace === undefined || typeof value.horizontalSpace === "string") &&
-        (value.horizontalSpaceInset === undefined || typeof value.horizontalSpaceInset === "string") &&
-        (value.horizontalSpaceContentInset === undefined || typeof value.horizontalSpaceContentInset === "string") &&
-        (value.horizontalSpaceItemGap === undefined || typeof value.horizontalSpaceItemGap === "string") &&
-        (value.horizontalSpaceControl === undefined || typeof value.horizontalSpaceControl === "string") &&
-        (value.verticalSpaceSection === undefined || typeof value.verticalSpaceSection === "string") &&
-        (value.verticalSpaceHeader === undefined || typeof value.verticalSpaceHeader === "string") &&
-        (value.verticalSpaceFooter === undefined || typeof value.verticalSpaceFooter === "string") &&
-        (value.verticalSpaceItemGap === undefined || typeof value.verticalSpaceItemGap === "string") &&
-        (value.verticalSpaceControl === undefined || typeof value.verticalSpaceControl === "string") &&
-        (value.verticalSpaceStatic === undefined || typeof value.verticalSpaceStatic === "string")
+        Object.keys(SITE_CHROME_KEYS).every((key) => value[key] === undefined || typeof value[key] === "string")
     )
 }
 

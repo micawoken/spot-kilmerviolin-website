@@ -158,6 +158,47 @@ describe("OUTLET_PROPS", () => {
     })
 })
 
+describe("buildConfig - framed component fields", () => {
+    const frame = ["radius", "border", "shadow"]
+    const config = buildConfig(theme, "editor")
+
+    it.each([
+        ["Section", ["background", "paddingY", ...frame, "content"]],
+        ["Image", ["media", "alt", "aspect", "size", ...frame, "priority"]],
+        ["ContentImage", ["field", "aspect", "size", ...frame, "priority"]],
+        ["MediaText", ["field", "aspect", "imagePosition", "size", ...frame, "priority", "content"]]
+    ])("keeps %s's sidebar order", (component, expected) => {
+        const { fields } = (config.components as Record<string, { fields: object }>)[component]
+        expect(Object.keys(fields)).toEqual(expected)
+    })
+
+    it.each(["Image", "ContentImage", "MediaText"])("offers every aspect on %s", (component) => {
+        expect(field(config, component, "aspect")).toEqual({
+            type: "select",
+            label: "Aspect",
+            options: [
+                { label: "Original", value: "original" },
+                { label: "Landscape", value: "landscape" },
+                { label: "Portrait", value: "portrait" }
+            ]
+        })
+    })
+
+    it.each(["Section", "Image", "ContentImage", "MediaText"])(
+        "offers None first on %s's frame fields",
+        (component) => {
+            expect(frame.map((prop) => field(config, component, prop).label)).toEqual([
+                "Corner radius",
+                "Border",
+                "Shadow"
+            ])
+            for (const prop of frame) {
+                expect(field(config, component, prop).options[0]).toEqual({ label: "None", value: "" })
+            }
+        }
+    )
+})
+
 describe("TOKEN_PROPS", () => {
     it("registers every token-select field and the kind it draws from (contributor rule)", () => {
         // Pinned deliberately: a new token-select field added to a component's `fields` without a

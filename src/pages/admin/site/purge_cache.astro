@@ -69,6 +69,7 @@ if (denied) {
                 Your request status will show here after you press "Purge cache".
             </p>
             <script>
+                import { errorMessage } from "../../../scripts/common"
                 import { purgeSite } from "../../../scripts/connector"
                 import { getTransactionElem } from "../../../scripts/interface"
 
@@ -85,7 +86,7 @@ if (denied) {
                         const result = await purgeSite()
                         message.textContent = `Request succeeded: ${result?.message ?? "cache purged"}`
                     } catch (error) {
-                        message.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`
+                        message.textContent = `Error: ${errorMessage(error)}`
                         console.error(error)
                     } finally {
                         button.disabled = false

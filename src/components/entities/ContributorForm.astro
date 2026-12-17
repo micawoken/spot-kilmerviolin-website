@@ -49,6 +49,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
+import EditTarget from "./EditTarget.astro";
+import RequiredMark from "./RequiredMark.astro";
 import { CONTRIBUTOR } from "../../lib/api/d1";
 
 const required: boolean = Astro.props.required || false;
@@ -74,18 +76,11 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
         <div class="form-section">
             <h3 class="form-section__title">Basic Information</h3>
             <fieldset>
-                <legend>Name{required ? <span class="field__required" aria-hidden="true">*</span> : null}</legend>
+                <legend>Name{required ? <RequiredMark /> : null}</legend>
                 <div class="field__row">
                     <label for="form-contributors-name" class="sr-only">Name</label>
                     <input type="text" id="form-contributors-name" name="name" required={required} value={contributor?.name ?? ""} />
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-name-edittarget" name="name-edittarget" />
-                                <label for="form-contributors-name-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="name" /> : null}
                 </div>
             </fieldset>
 
@@ -96,14 +91,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         conveyed by the absence of a required (*) marker, not a placeholder. */}
                     <label for="form-contributors-class_year" class="sr-only">Class Year</label>
                     <input type="number" id="form-contributors-class_year" name="class_year" value={contributor?.class_year ?? ""} />
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-class_year-edittarget" name="class_year-edittarget" />
-                                <label for="form-contributors-class_year-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="class_year" /> : null}
                 </div>
             </fieldset>
 
@@ -113,14 +101,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     {/* major is a nullable column: a blank input is submitted as null */}
                     <label for="form-contributors-major" class="sr-only">Major</label>
                     <input type="text" id="form-contributors-major" name="major" value={contributor?.major ?? ""} />
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-major-edittarget" name="major-edittarget" />
-                                <label for="form-contributors-major-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="major" /> : null}
                 </div>
             </fieldset>
 
@@ -129,14 +110,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 <div class="field__row">
                     <label for="form-contributors-public_email" class="sr-only">Public Email</label>
                     <input type="email" id="form-contributors-public_email" name="public_email" value={contributor?.public_email ?? ""} />
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-public_email-edittarget" name="public_email-edittarget" />
-                                <label for="form-contributors-public_email-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="public_email" /> : null}
                 </div>
             </fieldset>
 
@@ -147,14 +121,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     <label for="form-contributors-phases" class="sr-only">Phases</label>
                     <input type="text" id="form-contributors-phases" name="phases" value={joined(contributor?.phases)} />
                     <small class="general-infohelp field__inline-help">comma-separated numbers</small>
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-phases-edittarget" name="phases-edittarget" />
-                                <label for="form-contributors-phases-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="phases" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -168,10 +135,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                 {
                     patch ? (
                         <div class="field__row field__row--textarea">
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-bio-edittarget" name="bio-edittarget" />
-                                <label for="form-contributors-bio-edittarget">Edit this field</label>
-                            </span>
+                            <EditTarget form="form-contributors" param="bio" />
                         </div>
                     ) : null
                 }
@@ -183,14 +147,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     <label for="form-contributors-image" class="sr-only">Image URL</label>
                     <input type="url" id="form-contributors-image" name="image" value={contributor?.image ?? ""} />
                     <small class="general-infohelp field__inline-help">Enter an <code>https</code> image address, or use an <a href="/admin/files">uploaded file</a>.</small>
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-image-edittarget" name="image-edittarget" />
-                                <label for="form-contributors-image-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="image" /> : null}
                 </div>
                 <div class="searchhelper" id="form-contributors-imagepicker">
                     <label for="form-contributors-imagepicker-input"><strong>Search for image</strong></label>
@@ -214,14 +171,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         <div class="field__row">
                             <label for="form-contributors-identity_email" class="sr-only">Identity Email</label>
                             <input type="email" id="form-contributors-identity_email" name="identity_email" value={contributor?.identity_email ?? ""} />
-                            {
-                                patch ? (
-                                    <span class="field__edittarget">
-                                        <input type="checkbox" id="form-contributors-identity_email-edittarget" name="identity_email-edittarget" />
-                                        <label for="form-contributors-identity_email-edittarget">Edit this field</label>
-                                    </span>
-                                ) : null
-                            }
+                            {patch ? <EditTarget form="form-contributors" param="identity_email" /> : null}
                         </div>
                         <p class="general-warning">Contributor records are the source of authorization information. Changing this email without updating Identity & Access Management will prevent a contributor from logging in.</p>
                         <p class="general-infohelp">If this contributor has no sign-in email, leave this blank: a placeholder address is generated automatically. A contributor with a placeholder address cannot log in and cannot be enrolled in Identity & Access Management until given a real email.</p>
@@ -253,14 +203,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                         <option value="true" selected={contributor?.active === true}>Active</option>
                         <option value="false" selected={contributor ? contributor.active === false : true}>Inactive</option>
                     </select>
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-active-edittarget" name="active-edittarget" />
-                                <label for="form-contributors-active-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="active" /> : null}
                 </div>
                 <p class="general-warning">Active status is used to determine authorization status. Marking a contributor, including yourself, as inactive will prevent you from editing the database.</p>
             </fieldset>
@@ -297,14 +240,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
                     <label for="form-contributors-tags" class="sr-only">Tags</label>
                     <input type="text" id="form-contributors-tags" name="tags" value={joined(contributor?.tags)} />
                     <small class="general-infohelp field__inline-help">comma-separated</small>
-                    {
-                        patch ? (
-                            <span class="field__edittarget">
-                                <input type="checkbox" id="form-contributors-tags-edittarget" name="tags-edittarget" />
-                                <label for="form-contributors-tags-edittarget">Edit this field</label>
-                            </span>
-                        ) : null
-                    }
+                    {patch ? <EditTarget form="form-contributors" param="tags" /> : null}
                 </div>
             </fieldset>
         </div>
@@ -323,7 +259,7 @@ const joined = (arr: any[] | null | undefined) => (arr ?? []).join(",")
             ) : null
         }
 
-        {required ? <p class="field__required-note"><span class="field__required" aria-hidden="true">*</span> indicates a required field</p> : null}
+        {required ? <p class="field__required-note"><RequiredMark /> indicates a required field</p> : null}
 
         <button type="submit">Submit</button>
     </form>

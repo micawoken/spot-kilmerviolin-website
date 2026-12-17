@@ -71,6 +71,7 @@ The available roles are:
 
 - reviewer: grants permission "overrides_lockout", allowing modification of compositions that one is not a primary on (conferrable)
 - userenroll: grants permissions "user_activation" and "user_addition", allowing adding new IAM users and activating contributor accounts (not conferrable)
+    - _Activation cannot tell why an account is inactive._ A userenroll holder can activate any inactive account, including one an administrator deactivated on purpose. Only give this role to people you would trust to reverse a suspension, and check the account list after suspending someone.
 - siteeditor: grants permissions "cms_editor", "design_editor", and "rebuild", allowing for site content, design, and publication permissions (not conferrable)
 - designer: grants permissions "design_editor" and "rebuild", allowing for site design and publication permissions (not conferrable)
 - pagewriter: grants permissions "cms_editor" and "rebuild", allowing for site content and publication permissions (conferrable)

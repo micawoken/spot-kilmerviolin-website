@@ -208,7 +208,7 @@ function fuzzyMatch(text: string, query: string): boolean {
 /**
  * Longest accepted user-supplied regex pattern
  */
-export const MAX_REGEX_PATTERN_LENGTH = 200
+const MAX_REGEX_PATTERN_LENGTH = 200
 
 function isValidRegex(pattern: string): boolean {
     if (pattern.length > MAX_REGEX_PATTERN_LENGTH) {

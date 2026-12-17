@@ -25,6 +25,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 import { CmsReadError, EMDASH_MAX_WAIT_MS, READ_TIMEOUT_MS, emdashGet } from "../../src/lib/build/emdash-api"
+import { json, settle } from "../helpers/build"
 
 /**
  * Fetches a fresh module instance
@@ -34,27 +35,8 @@ async function freshEmdashApi() {
     return import("../../src/lib/build/emdash-api")
 }
 
-/** A JSON Response, as EmDash's API would return it. */
-function json(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-}
-
 function withCms() {
     vi.stubEnv("CONTENT_API_BASE", "https://cms.example.test")
-}
-
-/**
- * Settles a read under the fake clock
- */
-async function settle<T>(promise: Promise<T>): Promise<T> {
-    const outcome = promise.then(
-        (value) => ({ ok: true, value }) as const,
-        (error: unknown) => ({ ok: false, error }) as const
-    )
-    await vi.runAllTimersAsync()
-    const result = await outcome
-    if (result.ok) return result.value
-    throw result.error
 }
 
 beforeEach(() => {
@@ -172,6 +154,26 @@ describe("emdashGet - a successful read", () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, { data: { title: "Site" } })))
 
         await expect(emdashGet("/_emdash/api/settings")).resolves.toEqual({ title: "Site" })
+    })
+})
+
+describe("publishedItems - cursor pagination", () => {
+    it("follows nextCursor until it is absent, yielding every page's items in order", async () => {
+        const { publishedItems } = await freshEmdashApi()
+        withCms()
+        const item = (id: string) => ({ id, slug: id, status: "published", data: {} })
+        const fetchSpy = vi
+            .fn()
+            .mockResolvedValueOnce(json(200, { data: { items: [item("a"), item("b")], nextCursor: "c2" } }))
+            .mockResolvedValueOnce(json(200, { data: { items: [item("c")] } }))
+        vi.stubGlobal("fetch", fetchSpy)
+
+        const ids: string[] = []
+        for await (const entry of publishedItems("pages")) ids.push(entry.id)
+
+        expect(ids).toEqual(["a", "b", "c"])
+        expect(fetchSpy).toHaveBeenCalledTimes(2)
+        expect(String(fetchSpy.mock.calls[1][0])).toContain("cursor=c2")
     })
 })
 

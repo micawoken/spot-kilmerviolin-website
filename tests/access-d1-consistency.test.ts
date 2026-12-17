@@ -7,7 +7,8 @@
 /// <reference path="../src/lib/api/types.d.ts" />
 
 import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest"
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
+import { createExecutionContext } from "cloudflare:test"
+import { withCtx } from "./helpers/context"
 
 const access = vi.hoisted(() => {
     const users = new Set<string>()
@@ -68,12 +69,6 @@ change_date INTEGER NOT NULL
 
 const admin_identity = { id: -1, admin: true, active: true, permissions: {}, roles: [] } as unknown as Identity
 
-async function withCtx<T>(fn: (ctx: ExecutionContext) => Promise<T>): Promise<T> {
-    const ctx = createExecutionContext()
-    const result = await fn(ctx)
-    await waitOnExecutionContext(ctx)
-    return result
-}
 
 /** Adds a contributor, enrolling it in Access unless told otherwise; returns its id */
 async function seed(name: string, in_access = true): Promise<number> {
