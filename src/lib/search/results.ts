@@ -85,7 +85,7 @@ export function renderPagination(
 ): void {
     const { page, totalPages, showingAll, totalCount } = pageWindow
     container.replaceChildren()
-    if (totalPages <= 1 && showingAll) return
+    if (totalPages <= 1) return
     const nav = document.createElement("div")
     nav.className = "search-pagination"
     if (!showingAll) {

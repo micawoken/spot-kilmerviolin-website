@@ -34,6 +34,7 @@ export interface PageWindow {
     end: number
     /** 1-indexed current page (always 1 when showingAll) */
     page: number
+    /** pages the results fill when paginated, even when showingAll */
     totalPages: number
     showingAll: boolean
     totalCount: number
@@ -57,10 +58,10 @@ export function computePageWindow(
     params: URLSearchParams,
     pageSize: number = SEARCH_PAGE_SIZE
 ): PageWindow {
-    if (readShowAll(params) || totalCount <= pageSize) {
-        return { start: 0, end: totalCount, page: 1, totalPages: 1, showingAll: true, totalCount }
-    }
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
+    if (readShowAll(params) || totalPages === 1) {
+        return { start: 0, end: totalCount, page: 1, totalPages, showingAll: true, totalCount }
+    }
     const page = Math.min(Math.max(1, readPage(params)), totalPages)
     const start = (page - 1) * pageSize
     const end = Math.min(start + pageSize, totalCount)
