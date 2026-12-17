@@ -138,8 +138,9 @@ export const POST: APIRoute = async (context): Promise<Response> => {
 /**
  * PATCH /api/v1/identity/self
  *
- * Change the authenticated user's own identity (sign-in) email
+ * Change the authenticated administrator's own identity (sign-in) email
  *
+ * Permissions required: *admin*
  *
  * Meta: none
  * Body: required, JSON array containing one string (the new identity email)
@@ -149,8 +150,8 @@ export const POST: APIRoute = async (context): Promise<Response> => {
  */
 export const PATCH: APIRoute = async (context): Promise<Response> => {
     const { request, locals } = context
-    // validate identity (selfmgmt: allows an active or inactive own record, rejects enrollable/no-record)
-    const auth_response = auth_check(request, locals.identity, [], false, "selfmgmt")
+    // a sign-in email change moves account access, so a live session alone is not enough
+    const auth_response = auth_check(request, locals.identity, [], true)
     if (auth_response !== null) {
         return auth_response
     }
@@ -181,7 +182,6 @@ export const PATCH: APIRoute = async (context): Promise<Response> => {
     if (locals.identity === undefined || locals.identity.id === undefined || locals.identity.id === null) {
         return constructResponse(request, null, 403, "No contributor record is associated with your login")
     }
-    // selfmgmt admits an INACTIVE caller so a deactivated user can still reach the self-service flows
     if (authEnabled(request) && !locals.identity.active) {
         return constructResponse(
             request,

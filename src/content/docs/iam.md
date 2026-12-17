@@ -12,7 +12,7 @@ The Identity & Access Management section controls who may access the administrat
 - **Add new user** - add a new user for login
 - **List users** - show all users who can log in
 - **Add or remove roles** - self-explanatory
-- **Change sign-in email** - change a user's login email
+- **Change sign-in email** - change a user's login email (administrators only, including your own)
 - **Delete user** - remove a user from login
 
 ## IAM Functions

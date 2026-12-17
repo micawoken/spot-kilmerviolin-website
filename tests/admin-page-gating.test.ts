@@ -96,7 +96,7 @@ const EXPECTED_ACCESS: Record<string, string> = {
     "/admin/profile": "any",
     "/admin/profile/deactivate": "any",
     "/admin/profile/edit": "any",
-    "/admin/profile/reset_login": "any",
+    "/admin/profile/reset_login": "admin",
     // site policy pages are always accessible
     "/admin/terms-of-use": "any",
     "/admin/privacy-policy": "any",

@@ -87,10 +87,14 @@ if (self_id !== null && self_id !== undefined) {
                                 Edit my profile &gt;
                             </a>{" "}
                             |{" "}
-                            <a href="/admin/profile/reset_login" class="col-item-link">
-                                Change sign-in email &gt;
-                            </a>{" "}
-                            |{" "}
+                            {identity?.admin && (
+                                <>
+                                    <a href="/admin/profile/reset_login" class="col-item-link">
+                                        Change sign-in email &gt;
+                                    </a>{" "}
+                                    |{" "}
+                                </>
+                            )}
                             <a href="/admin/profile/deactivate" class="col-item-link">
                                 Deactivate my account &gt;
                             </a>
