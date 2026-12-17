@@ -33,9 +33,8 @@ export const comment_401 =
 export const comment_403 = "Your user account is not authorized to access this resource."
 
 /**
- * The authorization an admin page requires. Administrators always satisfy every level (mirroring the
- * API's policy in auth_check, where an administrator with an allowable record keeps full authorization
- * even while inactive); the levels describe what a non-administrator must satisfy:
+ * The authorization an admin page requires. Active administrators satisfy every level; the levels describe
+ * what anyone else must satisfy:
  *
  *  - "admin"      : administrators only.
  *  - "permission" : an active caller whose aggregate permissions include at least one of the listed
@@ -60,8 +59,7 @@ export type AdminAccess =
  * @returns {boolean} true if the caller may proceed, false if it should be rejected with 403
  */
 export function satisfiesAccess(access: AdminAccess, identity: Identity): boolean {
-    // an administrator is always approved (an inactive administrator would still retain full authorization)
-    if (identity.admin) {
+    if (identity.admin && identity.active) {
         return true
     }
     switch (access.kind) {

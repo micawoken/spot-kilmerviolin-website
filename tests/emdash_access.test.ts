@@ -100,8 +100,11 @@ function designEditorMayReach(method: string, path: string): boolean {
 }
 
 describe("/_emdash cms_editor gate (satisfiesAccess against EMDASH_ACCESS)", () => {
-    it("authorizes an admin regardless of role or active state", () => {
-        expect(satisfiesAccess(EMDASH_ACCESS, buildIdentity([], true, false))).toBe(true)
+    it("denies an inactive admin", () => {
+        expect(satisfiesAccess(EMDASH_ACCESS, buildIdentity([], true, false))).toBe(false)
+    })
+
+    it("authorizes an active admin regardless of role", () => {
         expect(satisfiesAccess(EMDASH_ACCESS, buildIdentity(["reviewer"], true, true))).toBe(true)
     })
 

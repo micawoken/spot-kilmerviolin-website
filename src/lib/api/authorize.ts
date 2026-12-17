@@ -223,7 +223,8 @@ function buildIdentity(identity: BaseIdentity, record: D1Contributor | null): Id
               .filter((r: string) => r.length > 0)
         : []
     const id = record ? record.contributor_id : -1
-    const admin = record ? record.admin === 1 : false
+    // deactivation suspends administrator authority; every admin check reads this flag
+    const admin = active && record?.admin === 1
     const user_info: UserInfo = {
         name: record ? record.name : "",
         // the tags and phases columns are nullable; a null column yields an empty list in the identity summary
