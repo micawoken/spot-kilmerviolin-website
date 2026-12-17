@@ -70,8 +70,17 @@ describe("renderPagination", () => {
         expect(buttons().map((button) => button.disabled)).toEqual([false, true, false])
     })
 
-    it("renders nothing when every result fits on one page", () => {
-        render(5, "")
-        expect(container.childElementCount).toBe(0)
+    it("offers a way back to pages after showing all", () => {
+        render(57, "q=suite&perPage=all")
+        expect(container.textContent).toBe("Show paginated")
+        buttons()[0].click()
+        expect(goTo.mock.calls[0][0].toString()).toBe("q=suite")
+    })
+
+    it.each(["", "perPage=all"])("renders nothing when every result fits on one page (params %j)", (query) => {
+        for (const count of [0, 5, 20]) {
+            render(count, query)
+            expect(container.childElementCount).toBe(0)
+        }
     })
 })
