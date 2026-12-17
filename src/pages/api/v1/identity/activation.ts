@@ -28,8 +28,9 @@
 import type { APIContext, APIRoute } from "astro"
 import { parseAPIRequest } from "../../../../lib/api/common"
 import { constructResponse, constructResponseErrorHook } from "../../../../lib/api/http"
+import { authEnabled } from "../../../../lib/api/environment"
 import { auth_check } from "../../../../lib/public/authservice"
-import { emailToId, activateUser, deactivateUser } from "../../../../lib/public/usermgmt"
+import { activateUser, deactivateUser, emailToId, getUserRecord } from "../../../../lib/public/usermgmt"
 import { LastAdminError } from "../../../../lib/api/db_contributor"
 
 /**
@@ -61,6 +62,7 @@ async function _processActivation(context: APIContext, request: Request, activat
         return constructResponse(request, null, 400, "Bad request: transaction exceeds max 5 users per request")
     }
     const errors: string[] = []
+    const may_activate_admins = !authEnabled(request) || context.locals.identity?.admin === true
     // the toggles run sequential DB transactions; wrap them so a thrown error is reported as a clean
     // error response
     try {
@@ -69,6 +71,17 @@ async function _processActivation(context: APIContext, request: Request, activat
             if (id === null) {
                 errors.push(`no contributor record found for ${email}`)
                 continue
+            }
+            // activating an administrator restores their authority, so user_activation alone is not enough
+            if (activate && !may_activate_admins && (await getUserRecord(id)).admin) {
+                const response = constructResponse(
+                    request,
+                    null,
+                    403,
+                    "Only an administrator may activate another administrator; previous transactions may have succeeded"
+                )
+                response.headers.append("X-MWMSC-Response-Errors", JSON.stringify(errors))
+                return response
             }
             if (activate) {
                 await activateUser(context.locals.cfContext, id)
@@ -98,7 +111,7 @@ async function _processActivation(context: APIContext, request: Request, activat
  * PUT /api/v1/identity/activation
  * Activates the contributor records mapped to the provided identity emails (sets active = true)
  *
- * Permissions required: one of (*admin*, user_activation)
+ * Permissions required: one of (*admin*, user_activation); *admin* if a listed user is an administrator
  *
  * Meta: none
  * Body: required, JSON array containing one object of the shape { emails: string[] } (up to 5 emails)

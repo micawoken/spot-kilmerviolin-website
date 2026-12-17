@@ -22,9 +22,9 @@ import { insertApiToken, generateApiTokenSecret, hashToken, resolveApiTokenIdent
 import { activateUser, deactivateUser, emailToId, removeUser } from "../src/lib/public/usermgmt.ts"
 import { remove_user } from "../src/lib/api/access_iam_mgmt"
 import { DELETE as identityDELETE } from "../src/pages/api/v1/identity.ts"
-import { DELETE as activationDELETE } from "../src/pages/api/v1/identity/activation.ts"
+import { DELETE as activationDELETE, PUT as activationPUT } from "../src/pages/api/v1/identity/activation.ts"
 import { DELETE as selfDELETE } from "../src/pages/api/v1/identity/self.ts"
-import authorize from "../src/lib/api/authorize.ts"
+import authorize, { permissionsFromRoles } from "../src/lib/api/authorize.ts"
 
 // mirrors the contributors table in d1.ts
 const contributors_ddl = `
@@ -147,6 +147,33 @@ describe("deactivation and removal revoke API tokens", () => {
 
         await withCtx((ctx) => activateUser(ctx, admin.id))
         expect((await authorize(login)).admin).toBe(true)
+        await withCtx((ctx) => deactivateUser(ctx, admin.id))
+    })
+
+    it("lets only an admin reactivate an admin", async () => {
+        const admin = await seed("reactivated-admin", true)
+        const user = await seed("reactivated-user")
+        await withCtx((ctx) => deactivateUser(ctx, admin.id))
+        await withCtx((ctx) => deactivateUser(ctx, user.id))
+        // authorization is enforced only on a deployed host
+        vi.stubEnv("PROD", true)
+        const activate = async (email: string, isAdmin: boolean) => {
+            const request = new Request("https://kilmer.nrnnet.xyz/api/v1/identity/activation", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify([{ emails: [email] }])
+            })
+            const permissions = permissionsFromRoles(["userenroll"])
+            const identity = { id: -1, allowed: true, enrollable: false, admin: isAdmin, active: true, permissions }
+            return activationPUT({ request, locals: { cfContext: createExecutionContext(), identity } } as any)
+        }
+
+        expect((await activate("reactivated-admin@example.com", false)).status).toBe(403)
+        expect(await isActive(admin.id)).toBe(false)
+        expect((await activate("reactivated-user@example.com", false)).status).toBe(200)
+        expect((await activate("reactivated-admin@example.com", true)).status).toBe(200)
+        expect(await isActive(admin.id)).toBe(true)
+        vi.unstubAllEnvs()
         await withCtx((ctx) => deactivateUser(ctx, admin.id))
     })
 
