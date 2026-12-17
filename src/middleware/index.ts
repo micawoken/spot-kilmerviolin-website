@@ -37,8 +37,10 @@ import { emdashBlockedRoutes } from "./emdash_blocked_routes"
 import { emdashMediaCapacity } from "./emdash_media_capacity"
 import { rateLimitIp, rateLimitUser } from "./ratelimit"
 import { securityHeaders } from "./headers"
+import { securityLog } from "./security_log"
 
 export const onRequest = sequence(
+    securityLog,
     securityHeaders,
     pathNormalization,
     requestContext,

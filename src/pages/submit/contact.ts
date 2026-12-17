@@ -34,6 +34,7 @@ import { DISCARD_SPAM_SCORE } from "../../lib/public/spam-thresholds"
 import { addContactResponse, ContactQueueFullError } from "../../lib/api/db_contact"
 import { constructResponse, constructResponseErrorHook } from "../../lib/api/http"
 import { fetchOutbound } from "../../lib/api/outbound"
+import { logControlFailure } from "../../lib/api/security_log"
 import { readBoundedText, RequestBodyTooLargeError } from "../../lib/api/body"
 import {
     MAX_NAME_LENGTH,
@@ -114,10 +115,12 @@ async function verifyTurnstile(token: string, remoteIp: string): Promise<Turnsti
             body
         })
         if (!response.ok) {
+            logControlFailure("turnstile", new Error(`siteverify answered ${response.status}`))
             return { success: false }
         }
         data = await response.json()
-    } catch {
+    } catch (error) {
+        logControlFailure("turnstile", error)
         return { success: false }
     }
     return { success: data.success === true }
@@ -172,7 +175,7 @@ function parseFormBody(rawBody: string): ContactSubmitBody {
  * @param context the Astro API context
  * @returns the submission response
  */
-export const POST: APIRoute = async ({ request }): Promise<Response> => {
+export const POST: APIRoute = async ({ request, locals }): Promise<Response> => {
     const contentType = request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() ?? ""
     const json = contentType === "application/json"
 
@@ -183,6 +186,7 @@ export const POST: APIRoute = async ({ request }): Promise<Response> => {
 
     // Reject cross-origin requests
     if (failsOriginCheck(request)) {
+        locals.securityReason = "cross_origin"
         return submitResponse(request, json, 403, "Cross-origin submission rejected")
     }
 
@@ -214,6 +218,7 @@ export const POST: APIRoute = async ({ request }): Promise<Response> => {
 
     // Silently accept honeypot submissions
     if (parsed.hp_website.trim() !== "") {
+        locals.securityReason = "honeypot"
         return submitResponse(request, json, 200, SUBMIT_SUCCESS_MESSAGE)
     }
 
@@ -221,6 +226,7 @@ export const POST: APIRoute = async ({ request }): Promise<Response> => {
     const remoteIp = request.headers.get("CF-Connecting-IP") ?? "unknown_ip"
     const turnstile = await verifyTurnstile(parsed.turnstileToken, remoteIp)
     if (!turnstile.success) {
+        locals.securityReason = "turnstile_failed"
         return submitResponse(request, json, 403, "Human verification failed")
     }
 
@@ -263,6 +269,7 @@ export const POST: APIRoute = async ({ request }): Promise<Response> => {
     const { score, flags } = scoreSubmission({ subject: subjectRaw, name, email, phone, body })
     // Same reply as success, so the sender learns nothing
     if (score >= DISCARD_SPAM_SCORE) {
+        locals.securityReason = "spam_discarded"
         return submitResponse(request, json, 200, SUBMIT_SUCCESS_MESSAGE)
     }
 
@@ -280,6 +287,7 @@ export const POST: APIRoute = async ({ request }): Promise<Response> => {
         })
     } catch (error) {
         if (error instanceof ContactQueueFullError) {
+            locals.securityReason = "queue_full"
             return submitResponse(
                 request,
                 json,

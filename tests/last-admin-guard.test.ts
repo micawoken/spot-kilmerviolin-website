@@ -6,7 +6,7 @@
  */
 /// <reference path="../src/lib/api/types.d.ts" />
 
-import { describe, it, expect, beforeAll } from "vitest"
+import { describe, it, expect, beforeAll, vi } from "vitest"
 import { withCtx } from "./helpers/context"
 
 import { exec_string, getRecord, CONTRIBUTOR } from "../src/lib/api/d1.ts"
@@ -119,5 +119,26 @@ describe("last-admin guard", () => {
         await withCtx((ctx) => updateContributorPartial(ctx, user, { admin: false }, true))
         await withCtx((ctx) => deleteContributor(ctx, user))
         expect((await getRecord(CONTRIBUTOR, user)).results.length).toBe(0)
+    })
+})
+
+describe("account change records", () => {
+    it("records the target and the access fields, never the email, and skips profile edits", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const user = await withCtx((ctx) => addContributor(ctx, makeContributor("logged-user", false)))
+        await withCtx((ctx) => updateContributorPartial(ctx, user, { bio: "hi" }))
+        await withCtx((ctx) => updateContributorPartial(ctx, user, { admin: true }, true))
+        await withCtx((ctx) => updateContributorPartial(ctx, user, { identity_email: "new@example.com" }, true))
+        await withCtx((ctx) => deleteContributor(ctx, user))
+        const records = log.mock.calls.map(([record]) => record)
+        log.mockRestore()
+
+        expect(records).toMatchObject([
+            { event: "account_change", action: "create", target: user, admin: false, active: true },
+            { event: "account_change", action: "update", target: user, admin: true, sets_login_email: false },
+            { event: "account_change", action: "update", target: user, sets_login_email: true },
+            { event: "account_change", action: "delete", target: user }
+        ])
+        expect(JSON.stringify(records)).not.toContain("@")
     })
 })

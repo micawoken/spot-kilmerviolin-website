@@ -32,6 +32,8 @@ declare namespace App {
         tokenAuth?: boolean
         // build tokens
         buildTokenAuth?: boolean
+        // why the request was refused, for the security log
+        securityReason?: import("./lib/api/security_log").SecurityReason
     }
 }
 

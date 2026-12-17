@@ -27,7 +27,7 @@
  */
 
 import { env } from "cloudflare:workers"
-import type { MiddlewareHandler } from "astro"
+import type { APIContext, MiddlewareHandler } from "astro"
 import { middlewareErrorResponder, failsCsrfOriginCheck } from "../lib/api/http"
 import { isServiceTokenJWT, parseJWT, retrieveCredential } from "../lib/api/authenticate"
 import { authEnabled, detectEnvironment } from "../lib/api/environment"
@@ -36,6 +36,7 @@ import { isFallbackEmail } from "../lib/api/fallback"
 import { type AdminAccess, satisfiesAccess, comment_401, comment_403 } from "../lib/api/page_auth"
 import { resolveApiTokenIdentity, verifyBuildToken, buildTokenRouteAllowed } from "../lib/api/tokens"
 import { isEmdashApiToken, isEmdashServiceRequest } from "../lib/api/emdash_service_access"
+import type { SecurityReason } from "../lib/api/security_log"
 
 /**
  * A node in the admin page structure
@@ -136,6 +137,18 @@ export function adminPageAccess(path_components: string[]): AdminAccess {
     return access
 }
 
+/** Builds a refusal and tags the request with the reason for the security log */
+function refuse(
+    context: APIContext,
+    reason: SecurityReason,
+    code: 401 | 403,
+    comment: string,
+    identity_email?: string
+): Response {
+    context.locals.securityReason = reason
+    return middlewareErrorResponder(context.request, code, comment, identity_email)
+}
+
 export const identity: MiddlewareHandler = async (context, next) => {
     // determine if the request path requires authentication and authorization
     const url = new URL(context.request.url)
@@ -189,7 +202,7 @@ export const identity: MiddlewareHandler = async (context, next) => {
     const credential_data = await retrieveCredential(context.request)
     if (credential_data === null) {
         // no credential, unauthorized
-        return middlewareErrorResponder(context.request, 401, comment_401)
+        return refuse(context, "no_credential", 401, comment_401)
     }
 
     if (isEmDash) {
@@ -199,7 +212,7 @@ export const identity: MiddlewareHandler = async (context, next) => {
         if (isEmdashToken || (await isServiceTokenJWT(credential_data[1], env.CF_ACCESS_AUD))) {
             // Delegation is bounded by path, not open-ended
             if (!isEmdashServiceRequest(context.request.method, path_components.slice(1))) {
-                return middlewareErrorResponder(context.request, 403, comment_403)
+                return refuse(context, "service_route", 403, comment_403)
             }
             context.locals.emdashServiceAuth = true
             return next()
@@ -213,13 +226,13 @@ export const identity: MiddlewareHandler = async (context, next) => {
 
         if (apiToken && buildToken) {
             // ambiguous credential: refuse rather than guess which token type applies
-            return middlewareErrorResponder(context.request, 401, comment_401)
+            return refuse(context, "ambiguous_token", 401, comment_401)
         }
 
         if (apiToken) {
             const outcome = await resolveApiTokenIdentity(apiToken, Date.now())
             if (outcome === null) {
-                return middlewareErrorResponder(context.request, 401, comment_401)
+                return refuse(context, "invalid_api_token", 401, comment_401)
             }
             // reuses the entire existing authorization pipeline verbatim
             context.locals.identity = outcome
@@ -229,37 +242,37 @@ export const identity: MiddlewareHandler = async (context, next) => {
 
         if (buildToken) {
             if (!(await verifyBuildToken(buildToken, Date.now()))) {
-                return middlewareErrorResponder(context.request, 401, comment_401)
+                return refuse(context, "invalid_build_token", 401, comment_401)
             }
             // Default-deny, enforced here rather than per-endpoint
             if (!buildTokenRouteAllowed(context.request.method, path_components)) {
-                return middlewareErrorResponder(context.request, 403, comment_403)
+                return refuse(context, "build_token_route", 403, comment_403)
             }
             context.locals.buildTokenAuth = true
             return next()
         }
 
         // a verified service token with no recognized app-token header identifies nothing
-        return middlewareErrorResponder(context.request, 401, comment_401)
+        return refuse(context, "missing_app_token", 401, comment_401)
     }
     // CSRF defense for the ambient cookie credential
     if (credential_data[0] === "cookie" && failsCsrfOriginCheck(context.request)) {
-        return middlewareErrorResponder(context.request, 403, "Cross-origin request rejected.")
+        return refuse(context, "cross_origin", 403, "Cross-origin request rejected.")
     }
 
     const validation: BaseIdentity | null | undefined = await parseJWT(credential_data[1], env.CF_ACCESS_AUD)
     if (validation === undefined) {
         // no credential provided, unauthorized
-        return middlewareErrorResponder(context.request, 401, comment_401)
+        return refuse(context, "no_credential", 401, comment_401)
     }
     if (validation === null) {
         // credential invalid, unauthorized
-        return middlewareErrorResponder(context.request, 401, comment_401)
+        return refuse(context, "invalid_jwt", 401, comment_401)
     }
     // fallback identity emails are reserved placeholders for contributors with no real sign-in email
     // they are rejected since they can't be used for sign-in
     if (isFallbackEmail(validation.email)) {
-        return middlewareErrorResponder(context.request, 403, comment_403)
+        return refuse(context, "fallback_email", 403, comment_403)
     }
     // credential is authenticated, construct the identity information
     const constructed_identity: Identity = await authorize(validation)
@@ -268,23 +281,23 @@ export const identity: MiddlewareHandler = async (context, next) => {
         // no Contributor record exists conveying authorization information
         if (!constructed_identity.enrollable) {
             // credential is inactive and not enrollable, so reject
-            return middlewareErrorResponder(context.request, 403, comment_403, constructed_identity.email)
+            return refuse(context, "unknown_user", 403, comment_403, constructed_identity.email)
         }
         // enrollable credentials must be permissionless; verify it is
         if (constructed_identity.roles.length !== 0 || constructed_identity.admin || constructed_identity.active) {
             // enrollable credential has permissions, which should be impossible, so reject
-            return middlewareErrorResponder(context.request, 403, comment_403, constructed_identity.email)
+            return refuse(context, "invalid_identity_state", 403, comment_403, constructed_identity.email)
         }
         // credential is enrollable and permissionless, so can be set
     } else if (constructed_identity.allowed && constructed_identity.enrollable) {
         // also impossible - a credential cannot be both allowed and enrollable
-        return middlewareErrorResponder(context.request, 403, comment_403, constructed_identity.email)
+        return refuse(context, "invalid_identity_state", 403, comment_403, constructed_identity.email)
     }
     // credential is useable, so set to locals
     context.locals.identity = constructed_identity
     // page-level authorization for the admin UI (API routes enforce their own checks downstream)
     if (path_components[0] === "admin" && !satisfiesAccess(adminPageAccess(path_components), constructed_identity)) {
-        return middlewareErrorResponder(context.request, 403, comment_403, constructed_identity.email)
+        return refuse(context, "page_permission", 403, comment_403, constructed_identity.email)
     }
     return next()
 }

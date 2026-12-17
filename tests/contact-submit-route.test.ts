@@ -65,8 +65,8 @@ function request(body: BodyInit, contentType = "application/json", headers: Head
     })
 }
 
-async function submit(input: Request): Promise<Response> {
-    return POST({ request: input } as Parameters<typeof POST>[0])
+async function submit(input: Request, locals: Partial<App.Locals> = {}): Promise<Response> {
+    return POST({ request: input, locals } as Parameters<typeof POST>[0])
 }
 
 beforeEach(async () => {
@@ -119,8 +119,10 @@ describe("POST /submit/contact", () => {
     })
 
     it("silently accepts the honeypot without verifying or storing", async () => {
-        const response = await submit(request(JSON.stringify({ ...validBody, hp_website: "bot.example" })))
+        const locals: Partial<App.Locals> = {}
+        const response = await submit(request(JSON.stringify({ ...validBody, hp_website: "bot.example" })), locals)
         expect(response.status).toBe(200)
+        expect(locals.securityReason).toBe("honeypot")
         expect(fetch).not.toHaveBeenCalled()
         expect(await env.DB_MAIN.prepare("SELECT COUNT(*) AS count FROM contact_responses;").first("count")).toBe(0)
     })
@@ -213,8 +215,10 @@ describe("POST /submit/contact", () => {
         const fields = { ...validBody, body: spamBody }
         expect(scoreSubmission({ ...fields, phone: "" }).score).toBeGreaterThanOrEqual(DISCARD_SPAM_SCORE)
 
-        const response = await submit(request(JSON.stringify(fields)))
+        const locals: Partial<App.Locals> = {}
+        const response = await submit(request(JSON.stringify(fields)), locals)
         expect(response.status).toBe(200)
+        expect(locals.securityReason).toBe("spam_discarded")
         expect(await env.DB_MAIN.prepare("SELECT COUNT(*) AS count FROM contact_responses;").first("count")).toBe(0)
     })
 

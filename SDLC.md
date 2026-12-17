@@ -101,4 +101,4 @@ Incidents are currently discovered by human interaction, not automatically.
 - The CI gate (section 7) does not include automated browser testing or the compositor routing gate. An automated Playwright test could close this gap.
 - The release workflow does not wait for the `staging` Preview build: the reviewer checks it in the Cloudflare dashboard before approving the promotion.
 - There is no automated way to review the site post-deploy or detect a bad deployment, let alone implement a fix.
-- Rate-limit denials, authorization denials, and capacity rejections emit no application security event or counter, so there is nothing to alert on beyond generic platform telemetry. A small privacy-safe security event schema would close this.
+- Security events (denials, rate limits, failed tokens, administrative changes) are recorded in Workers Logs by `src/lib/api/security_log.ts`, but nothing alerts on them.
