@@ -90,11 +90,12 @@ type EditableCatalog = {
 } & Record<TokenKind, Row[]>
 
 /** The token kinds and their fields */
-const SECTIONS: Array<{ kind: TokenKind; label: string; fields: FieldSpec[] }> = [
-    { kind: "colors", label: "Colors", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", color: true, control: "color" }] },
+const SECTIONS: Array<{ kind: TokenKind; label: string; singular: string; fields: FieldSpec[] }> = [
+    { kind: "colors", label: "Colors", singular: "color", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", color: true, control: "color" }] },
     {
         kind: "typography",
         label: "Typography",
+        singular: "typography",
         fields: [
             { key: "name", label: "Name" },
             { key: "family", label: "Font family", control: "family" },
@@ -112,11 +113,12 @@ const SECTIONS: Array<{ kind: TokenKind; label: string; fields: FieldSpec[] }> =
             { key: "textTransform", label: "Text transform", control: "transform", optional: true }
         ]
     },
-    { kind: "space", label: "Spacing", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", control: "length" }] },
-    { kind: "radius", label: "Radius", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", control: "length" }] },
+    { kind: "space", label: "Spacing", singular: "spacing", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", control: "length" }] },
+    { kind: "radius", label: "Radius", singular: "radius", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", control: "length" }] },
     {
         kind: "borders",
         label: "Borders",
+        singular: "border",
         fields: [
             { key: "name", label: "Name" },
             { key: "width", label: "Width", control: "length" },
@@ -124,11 +126,12 @@ const SECTIONS: Array<{ kind: TokenKind; label: string; fields: FieldSpec[] }> =
             { key: "colorRef", label: "Color token" }
         ]
     },
-    { kind: "shadows", label: "Shadows", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", control: "shadow" }] },
-    { kind: "breakpoints", label: "Breakpoints", fields: [{ key: "name", label: "Name" }, { key: "minWidth", label: "Min width", control: "length" }] },
+    { kind: "shadows", label: "Shadows", singular: "shadow", fields: [{ key: "name", label: "Name" }, { key: "value", label: "Value", control: "shadow" }] },
+    { kind: "breakpoints", label: "Breakpoints", singular: "breakpoint", fields: [{ key: "name", label: "Name" }, { key: "minWidth", label: "Min width", control: "length" }] },
     {
         kind: "buttonVariants",
         label: "Button variants",
+        singular: "button variant",
         fields: [
             { key: "name", label: "Name" },
             { key: "background", label: "Background", refKind: "colors" },
@@ -749,7 +752,7 @@ export default function ThemeEditor() {
                 })}
             </div>
             <button type="button" onClick={() => addRow(section.kind)}>
-                Add {section.label.toLowerCase().replace(/s$/, "")}
+                Add {section.singular}
             </button>
             {section.kind === "breakpoints" && (
                 <div className="theme-editor__scheme">
