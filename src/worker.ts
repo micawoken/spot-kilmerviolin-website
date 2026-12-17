@@ -27,11 +27,12 @@
  */
 
 import { handle } from "@astrojs/cloudflare/handler"
+import { blockStagingEmdash } from "./lib/api/emdash_staging"
 
 export { R2Quota } from "./lib/api/r2-quota"
 
 export default {
     async fetch(request, env, context) {
-        return await handle(request, env, context)
+        return blockStagingEmdash(request) ?? (await handle(request, env, context))
     }
 } satisfies ExportedHandler<Env>
