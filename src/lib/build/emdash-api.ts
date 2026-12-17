@@ -24,6 +24,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import type { PortableTextBlock } from "emdash"
 import { memoOnce } from "./memo"
 
 /**
@@ -37,7 +38,7 @@ export interface BuildPage {
     title: string
     description: string
     /** the rich-text body as an EmDash Portable-Text block array (rendered via emdash/ui PortableText) */
-    content: unknown
+    content: PortableTextBlock[]
     /** the authored publish date, or null when the field is blank */
     published_at: string | null
     /**
@@ -281,7 +282,7 @@ async function fetchPublishedEntries(collection: string, descriptionField: strin
             slug,
             title: typeof data.title === "string" ? data.title : "",
             description: typeof description === "string" ? description : "",
-            content: data.content ?? [],
+            content: Array.isArray(data.content) ? (data.content as PortableTextBlock[]) : [],
             published_at: typeof data.published_at === "string" ? data.published_at : null,
             fields: data,
             designRef: normalizeReference(data.design)

@@ -25,6 +25,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import type { PortableTextBlock } from "emdash"
 import type { DesignDoc } from "../compositor/types"
 import { TEMPLATE_NONE_SLUG, type BuildDesignPage, type BuildTemplate, type TemplateCollection } from "./design-api"
 import type { BuildPage } from "./emdash-api"
@@ -38,7 +39,7 @@ export type RouteProps =
           title: string
           description: string
           published_at: string | null
-          content: unknown
+          content: PortableTextBlock[]
           /** Raw `featured_image` field value (an EmDash media object), not yet resolved to a URL */
           image: unknown
       }
