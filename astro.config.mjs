@@ -84,6 +84,8 @@ export default defineConfig({
         })
     ],
     adapter: cloudflare(),
+    // EmDash needs sessions only for its dev sign-in; in production Access authenticates every request
+    session: import.meta.env.PROD ? false : undefined,
     trailingSlash: "never",
     output: "server", // prerender needs to be enabled on the relevant pages
     redirects: {
