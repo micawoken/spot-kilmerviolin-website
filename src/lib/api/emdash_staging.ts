@@ -47,11 +47,22 @@ export function blockStagingEmdash(request: Request): Response | null {
     return middlewareErrorResponder(request, 404, "This resource is not available on the staging preview.")
 }
 
-/** Decodes a path segment the way Astro does before routing; a malformed one is returned unchanged */
+/**
+ * Decodes a path segment until it stops changing, as Astro does before routing
+ *
+ * @param {string} segment - the raw path segment
+ * @returns {string} the decoded segment, decoded as far as its escapes are valid
+ */
 function decodeSegment(segment: string): string {
-    try {
-        return decodeURIComponent(segment)
-    } catch {
-        return segment
-    }
+    let decoded = segment
+    let previous: string
+    do {
+        previous = decoded
+        try {
+            decoded = decodeURIComponent(previous)
+        } catch {
+            return previous
+        }
+    } while (decoded !== previous)
+    return decoded
 }

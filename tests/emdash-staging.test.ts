@@ -45,7 +45,10 @@ describe("blockStagingEmdash", () => {
         "/_emdash/api/setup",
         "//_emdash/admin",
         "/%5Femdash/admin",
-        "/_%65mdash/admin"
+        "/_%65mdash/admin",
+        "/%255Femdash/admin",
+        "/%25255Femdash/api/setup",
+        "/_%2565mdash"
     ])("responds 404 to %s on staging", (path) => {
         expect(blockStagingEmdash(new Request(STAGING + path))?.status).toBe(404)
     })
