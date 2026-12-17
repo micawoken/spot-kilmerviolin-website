@@ -51,7 +51,17 @@ describe("pathNormalization", () => {
         "/%5femdash/api/settings",
         "/_emdash/api/%6Dedia/upload-url",
         "/_emdash/%61pi/media",
-        "/%61dmin/users"
+        "/%61dmin/users",
+        "/%2561dmin/users",
+        "/%252561dmin/users",
+        "/%255Femdash/api/media",
+        "/%25%36%31dmin",
+        "/admin/user%255Celevate",
+        "/%5Cadmin",
+        "/admin%5cuser/elevate",
+        "/ad%09min",
+        "/ad%0Amin",
+        "/ad%0dmin"
     ])("rejects %s", async (path) => {
         const { response, next } = await run(path)
         expect(response.status).toBe(400)
@@ -73,6 +83,7 @@ describe("pathNormalization", () => {
         "/_emdash/api/media/upload-url",
         "/files/my%20photo.png",
         "/files/100%25.png",
+        "/files/100%25%20off.png",
         "/composers/caf%C3%A9",
         "/files/a%2Fb",
         "/files/a%5Bb%5D"
