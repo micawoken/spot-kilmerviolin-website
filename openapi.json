@@ -2203,7 +2203,7 @@
                                 "minItems": 1,
                                 "maxItems": 1,
                                 "items": {
-                                    "$ref": "#/components/schemas/TokenRequest"
+                                    "$ref": "#/components/schemas/BuildTokenRequest"
                                 }
                             }
                         }
@@ -3084,6 +3084,27 @@
                     "expiry_days": {
                         "type": "integer",
                         "enum": [7, 30, 180, 365]
+                    }
+                }
+            },
+            "BuildTokenRequest": {
+                "type": "object",
+                "required": ["label", "expiry_days"],
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "expiry_days": {
+                        "oneOf": [
+                            {
+                                "type": "integer",
+                                "enum": [7, 30, 180, 365]
+                            },
+                            {
+                                "type": "string",
+                                "enum": ["never"]
+                            }
+                        ]
                     }
                 }
             },
