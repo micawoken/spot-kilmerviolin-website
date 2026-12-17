@@ -367,31 +367,28 @@
     width: 100%;
 }
 
-/* Number + unit: stacked so the number field always gets the field's full width - a fixed-width unit
- * select beside it is exactly the "item next to the input" pattern that used to squeeze the number
- * field down to a couple of characters. The shadow-layer builder below overrides back to a compact
- * row, since those fields are intentionally small and side-by-side already. */
-.theme-editor__length {
+/* Field controls that stack their parts at the full width of the cell. */
+.theme-editor__length,
+.theme-editor__color,
+.theme-editor__clamp,
+.theme-editor__family {
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
     width: 100%;
 }
 
+/* Number + unit: stacked so the number field always gets the field's full width - a fixed-width unit
+ * select beside it is exactly the "item next to the input" pattern that used to squeeze the number
+ * field down to a couple of characters. The shadow-layer builder below overrides back to a compact
+ * row, since those fields are intentionally small and side-by-side already. */
 .theme-editor__length select {
     width: 100%;
     font: inherit;
 }
 
-/* Adaptive colors show a light and a dark channel stacked; fixed shows a single channel. */
-.theme-editor__color {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    width: 100%;
-}
-
-.theme-editor__channel-label {
+.theme-editor__channel-label,
+.theme-editor__sub-label {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -417,27 +414,11 @@
     background: none;
 }
 
-/* The clamp builder stacks its min/ideal/max rows; the fixed variant is a single length + a button. */
-.theme-editor__clamp {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    width: 100%;
-}
-
 /* Fixed-size mode is a single LengthControl plus a "Make responsive" button; the button goes under the
  * control rather than beside it, same as the number+unit stacking above. */
 .theme-editor__clamp--fixed {
     flex-direction: column;
     align-items: stretch;
-}
-
-.theme-editor__sub-label {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
 }
 
 /* A borderless inline button for the mode toggles in the clamp/shadow builders - reads as a link, not a
@@ -491,14 +472,6 @@
 
 .theme-editor__shadow-layer .theme-editor__channel input[type="text"] {
     width: 9rem;
-}
-
-/* Family picker: the dropdown, and the revealed custom text field stacked under it. */
-.theme-editor__family {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    width: 100%;
 }
 
 .theme-editor__family select {
@@ -779,14 +752,18 @@
     gap: 0.75rem;
 }
 
-/* Color preview's light/dark toggle: a segmented pair above the swatch grid it applies `color-scheme` to. */
-.theme-preview__color-scope {
+/* Preview sections that stack their controls above the preview itself. */
+.theme-preview__color-scope,
+.theme-preview__contrast,
+.theme-preview__width-wrap {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
 }
 
-.theme-preview__toggle {
+/* Segmented buttons: the light/dark switch and the preview-width presets. */
+.theme-preview__toggle,
+.theme-preview__width-controls {
     display: inline-flex;
     align-self: flex-start;
     overflow: hidden;
@@ -794,7 +771,8 @@
     border-radius: 0.3rem;
 }
 
-.theme-preview__toggle-btn {
+.theme-preview__toggle-btn,
+.theme-preview__width-btn {
     padding: 0.3rem 0.75rem;
     border: none;
     background: var(--color-bg);
@@ -803,23 +781,23 @@
     cursor: pointer;
 }
 
-.theme-preview__toggle-btn + .theme-preview__toggle-btn {
+.theme-preview__width-btn {
+    padding-inline: 0.65rem;
+}
+
+.theme-preview__toggle-btn + .theme-preview__toggle-btn,
+.theme-preview__width-btn + .theme-preview__width-btn {
     border-left: 1px solid var(--shade-4);
 }
 
-.theme-preview__toggle-btn[aria-pressed="true"] {
+.theme-preview__toggle-btn[aria-pressed="true"],
+.theme-preview__width-btn[aria-pressed="true"] {
     background: var(--color-link, var(--shade-7));
     color: var(--color-bg);
 }
 
 /* Site Chrome's contrast check: a list of foreground/background pairings, each a swatch plus its ratio
  * and AA/AAA badges. Reuses `.theme-preview__toggle*` above for its own Light/Dark switch. */
-.theme-preview__contrast {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-}
-
 .theme-preview__contrast-list {
     display: flex;
     flex-direction: column;
@@ -936,38 +914,6 @@
 /* Resizable-width preset frame (Spacing / Typography): preset buttons above a width-constrained
  * container. The container is a plain block, not a real viewport - see ResponsivePreviewFrame's doc
  * comment for what this does and does not preview correctly. */
-.theme-preview__width-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-}
-
-.theme-preview__width-controls {
-    display: inline-flex;
-    align-self: flex-start;
-    overflow: hidden;
-    border: 1px solid var(--shade-4);
-    border-radius: 0.3rem;
-}
-
-.theme-preview__width-btn {
-    padding: 0.3rem 0.65rem;
-    border: none;
-    background: var(--color-bg);
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-    cursor: pointer;
-}
-
-.theme-preview__width-btn + .theme-preview__width-btn {
-    border-left: 1px solid var(--shade-4);
-}
-
-.theme-preview__width-btn[aria-pressed="true"] {
-    background: var(--color-link, var(--shade-7));
-    color: var(--color-bg);
-}
-
 .theme-preview__width-frame {
     max-width: 100%;
     padding: 0.75rem;
