@@ -33,6 +33,7 @@ import { scoreSubmission } from "../../lib/public/spam"
 import { DISCARD_SPAM_SCORE } from "../../lib/public/spam-thresholds"
 import { addContactResponse, ContactQueueFullError } from "../../lib/api/db_contact"
 import { constructResponse, constructResponseErrorHook } from "../../lib/api/http"
+import { fetchOutbound } from "../../lib/api/outbound"
 import { readBoundedText, RequestBodyTooLargeError } from "../../lib/api/body"
 import {
     MAX_NAME_LENGTH,
@@ -108,10 +109,13 @@ async function verifyTurnstile(token: string, remoteIp: string): Promise<Turnsti
     }
     let data: { success?: unknown }
     try {
-        const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        const response = await fetchOutbound("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
             method: "POST",
             body
         })
+        if (!response.ok) {
+            return { success: false }
+        }
         data = await response.json()
     } catch {
         return { success: false }

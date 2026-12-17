@@ -46,6 +46,9 @@ type CredentialResult = ["cookie" | "Cf-Header" | "Auth-Header", string]
 // request. env.TEAM_DOMAIN cannot be read at module-evaluation time (no request context yet), so the
 // singleton is built lazily on first use and reused for the isolate's remaining lifetime.
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
+
+// Cloudflare Access signs with RS256 only
+const ACCESS_JWT_ALGORITHMS = ["RS256"]
 let jwksTeamDomain: string | undefined
 
 function getJWKS(team_domain: string): ReturnType<typeof createRemoteJWKSet> {
@@ -142,7 +145,8 @@ export async function parseJWT(token: string | null, aud: string): Promise<BaseI
 
         const { payload } = await jwtVerify(token, JWKS, {
             issuer: env.TEAM_DOMAIN,
-            audience: aud
+            audience: aud,
+            algorithms: ACCESS_JWT_ALGORITHMS
         })
 
         // jwtVerify interface shape is defined at https://github.com/panva/jose/blob/main/docs/types/interfaces/JWTPayload.md
@@ -202,7 +206,8 @@ export async function isServiceTokenJWT(token: string, aud: string): Promise<boo
         const JWKS = getJWKS(env.TEAM_DOMAIN)
         const { payload } = await jwtVerify(token, JWKS, {
             issuer: env.TEAM_DOMAIN,
-            audience: aud
+            audience: aud,
+            algorithms: ACCESS_JWT_ALGORITHMS
         })
         // same nbf/exp policy as parseJWT: an absent nbf defaults to 0 (extends nothing), but an absent
         // exp is refused rather than treated as "never expires"
