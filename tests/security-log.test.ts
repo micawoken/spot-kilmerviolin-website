@@ -75,7 +75,7 @@ describe("securityLog", () => {
                 reason: undefined,
                 method: "PUT",
                 path: "/api/v1/identity/admin",
-                auth: "access",
+                caller: "access",
                 actor: 7,
                 ray: "abc123-ORD"
             }
@@ -113,7 +113,7 @@ describe("securityLog", () => {
         await securityLog(context, async () => {
             return (await identity(context, async () => new Response("ok"))) as Response
         })
-        expect(records.at(-1)).toMatchObject({ event, reason, auth: "none" })
+        expect(records.at(-1)).toMatchObject({ event, reason, caller: "none" })
     })
 })
 

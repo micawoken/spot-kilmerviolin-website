@@ -145,7 +145,7 @@ Logs go to Cloudflare Workers Logs and are kept 7 days. Access is through the Cl
 
 | Source | Content | Format |
 |---|---|---|
-| Security events (`src/lib/api/security_log.ts`, `src/middleware/security_log.ts`) | One record per refusal, rate limit, rejected request, server error, account change, token use and write | JSON: `type: "security"`, `event`, optional `reason`, status, method, path (trimmed), contributor id |
+| Security events (`src/lib/api/security_log.ts`, `src/middleware/security_log.ts`) | One record per refusal, rate limit, rejected request, server error, account change, token use and write | JSON: `type: "security"`, `event`, optional `reason`, status, method, path (trimmed), `caller` (sign-in type), contributor id |
 | Worker request logs and errors | Request metadata, errors, with source maps | Cloudflare format |
 | Traces | 5% of requests | Cloudflare format |
 | Contact cleanup | Count of deleted responses | One text line |
