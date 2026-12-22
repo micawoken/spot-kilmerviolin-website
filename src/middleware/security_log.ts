@@ -61,10 +61,10 @@ export function classifyOutcome(request: Request, status: number, locals: App.Lo
     if (writes && PROTECTED_ROOTS.has(pathname.split("/")[1])) {
         return status < 400 ? "change" : "request_rejected"
     }
-    return authType(locals) === "access" || authType(locals) === "none" ? null : "token_auth"
+    return callerType(locals) === "access" || callerType(locals) === "none" ? null : "token_auth"
 }
 
-function authType(locals: App.Locals): string {
+function callerType(locals: App.Locals): string {
     if (locals.tokenAuth) return "api_token"
     if (locals.buildTokenAuth) return "build_token"
     if (locals.emdashServiceAuth) return "service"
@@ -83,7 +83,8 @@ export const securityLog: MiddlewareHandler = async (context, next) => {
             reason: locals.securityReason,
             method: request.method,
             path: new URL(request.url).pathname.slice(0, MAX_LOGGED_PATH_LENGTH),
-            auth: authType(locals),
+            // Workers Logs masks the value of any key named "auth"
+            caller: callerType(locals),
             actor: locals.identity?.id,
             ray: request.headers.get("CF-Ray")
         })
