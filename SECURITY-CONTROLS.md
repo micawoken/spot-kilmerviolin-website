@@ -2,7 +2,7 @@
 
 This document records how the application defends itself and where the limits are. It describes the code on `main`. Report vulnerabilities as set out in `SECURITY.md`. Release and rollback steps are in `SDLC.md`.
 
-Reviewed: 2026-12-17. Review it whenever a control below changes, and at each security review (`SDLC.md` section 11).
+Reviewed: 2026-12-22. Review it whenever a control below changes, and at each security review (`SDLC.md` section 11).
 
 The code is the source of truth. Where a value below is a constant, the file that sets it is named.
 
@@ -32,16 +32,19 @@ There are no passwords to guess. Credential stuffing and brute force are the sig
 - Per-IP limit of 20 requests per 10 seconds on all routes (`RL_FREQ`), applied before authentication.
 - Per-user limit of 50 requests per minute on `/api` (`RL_API_ADMIN_USER`).
 - Every refusal is written to the security log (section 8).
+- The app never locks an account after failed attempts, so an attacker cannot lock someone out. Rate limits expire within a minute. The per-user limit counts only requests that carry that user's valid credential.
 
 ## 2. Sessions
 
 The app keeps no session store. Sessions belong to Cloudflare Access.
 
 - **Lifetime:** 24 hours, fixed. Access offers no idle timeout. A shorter lifetime would reduce risk at the cost of more sign-ins.
+- **Against NIST SP 800-63B-4 (AAL2):** 24 hours matches the recommended overall limit. The missing idle timeout departs from the recommended 1 hour. It is accepted because Access has no such setting, and because the app re-checks the account on every request, so deactivation takes effect without waiting for the session to end.
 - **Re-authentication:** when the Access session ends, the next request is redirected to sign in again. Google's own session is separate and may sign the user straight back in.
 - **Concurrent sessions:** not limited and not listed in the app. Only the Cloudflare dashboard shows Access sessions.
 - **Deactivation:** the app checks the contributor record on every request, with a cache of at most 45 seconds (`IDENTITY_CACHE_TTL_MS`). A deactivated account loses all permissions, including administrator, at once. A deactivated administrator cannot be reactivated except by another administrator. The last active administrator cannot be deactivated.
 - **Logout:** the admin Logout link ends the Access session.
+- **EmDash:** the CMS signs people in from the Access session and keeps no session of its own in production. Its own logout button does not end the Access session; use the admin Logout link.
 - **Changing a sign-in email:** administrators only. A live session can still make the change without signing in again.
 
 ## 3. Permissions
@@ -52,7 +55,7 @@ Defaults: deny. A request needs an active contributor, then a permission for the
 - **Admin pages:** `ADMIN_PAGE_STRUCTURE` in `src/middleware/identity.ts` maps each page to the access it needs (any, active, or admin). Children inherit from their parent.
 - **API routes:** each route checks its own permission in code. `openapi.json` lists the routes.
 - **Records:** contributors edit compositions and files they own. The reviewer role may edit others' compositions. Locked records follow the lockout rules in `src/content/docs/works.md`.
-- **Fields:** the columns `roles`, `admin`, `identity_email` and `active` are protected. Changing them needs elevated permission (`src/lib/api/tables.ts`).
+- **Fields:** the columns `roles`, `admin`, `identity_email` and `active` are protected. Changing them needs elevated permission (`src/lib/api/tables.ts`). Administrators can read them on every record and contributors on their own; they are removed from the records everyone else sees and from published pages. Of these, build tokens can read only `active`, which decides who gets a public page.
 - **Context:** the app makes no decision from time, location or device. The only context used is the hostname (staging or production) and request rate. Cloudflare Access policy may add rules; they are managed in Cloudflare.
 
 ## 4. Input and business limits
@@ -62,6 +65,20 @@ All input is validated at the edge of each route, and SQL always uses bound para
 | Input | Rule | Where |
 |---|---|---|
 | Single-line text (names, roles, parts) | Up to 200 characters | `src/consts.ts` `MAX_NAME_LENGTH` |
+| Long text (biography, notes) | Up to 5000 characters | `MAX_LONG_TEXT_LENGTH` |
+| Image alt text | Required, up to 256 characters | `MAX_ALT_TEXT_LENGTH` |
+| Tags | Up to 25 per record, 50 characters each | `MAX_TAGS_PER_RECORD`, `MAX_TAG_LENGTH` |
+| Years | Whole number, 1 or more. A death year may also be -1 (living) | `src/lib/api/validation.ts` |
+| Record ids and phase numbers | Whole number, 1 or more | `src/lib/api/record_spec.ts` |
+| Country | ISO 3166-1 two-letter code | `validation.ts` |
+| Email | One `@`, no spaces, and a dot in the domain | `validation.ts` |
+| Phone | 7 to 15 digits; spaces, dots, dashes, brackets and a leading `+` allowed | `validation.ts` |
+| Image reference | An `https` URL or a site file path | `validation.ts` |
+| Publication link | `https` URL, ISBN with a valid checksum, or DOI | `validation.ts` |
+| Citations | Source name not blank; value is an `https` URL, ISBN or DOI | `validation.ts` |
+| Work type and key | One of a fixed list | `src/lib/api/composition.ts` |
+| Pitch range and position | Two notes such as `G3-A5`; Roman numeral or number from 1 to 99 | `validation.ts` |
+| Ratings | Suzuki 1 to 10, NYSSMA 1 to 6, or empty | `composition.ts` |
 | Contact form | Name required. Message 1 to 2000 characters. Email (up to 254) or phone (up to 32), at least one. Whole request up to 8192 bytes. Turnstile check and a hidden-field trap | `src/pages/submit/contact.ts` |
 | API request body | Up to 8 MiB, plus 1 MiB for multipart framing | `src/lib/api/body.ts` |
 | Bulk operations | Up to 999 items per request; 100 contact ids | `MAX_BULK_ITEMS`, `MAX_CONTACT_BULK_IDS` |
@@ -69,7 +86,15 @@ All input is validated at the edge of each route, and SQL always uses bound para
 | Theme token values | Up to 512 characters | `src/lib/compositor/tokens.ts` |
 | Contact responses held | Up to 500, then new messages are refused | `MAX_CONTACT_RESPONSES` |
 
-Cross-field rules (for example, a composer's death year may not come before the birth year) are enforced in code next to each table (`src/lib/api/validation.ts`, `composer.ts`). A contact form needs an email or a phone number. Action on breach: the request is refused with 400 and logged as `request_rejected`.
+Cross-field rules:
+
+- A composer's death year may not come before the birth year, unless it is -1 (living).
+- A publication link must match its declared type (`https`, `isbn` or `doi`).
+- The low note of a pitch range must be below the high note.
+- A contact form needs an email or a phone number.
+- These must be unique: composer name with role; composition composer, name and part; contributor name; sign-in email.
+
+Action on breach: the request is refused with 400, or 409 for a duplicate, and logged as `request_rejected`.
 
 ### Rate limits
 
@@ -88,14 +113,21 @@ Limits are Cloudflare bindings (`wrangler.jsonc` `ratelimits`). Over the limit, 
 
 ## 5. File uploads
 
-Applies to `/api/v1/files` (the CMS media library has its own rules, see section 10).
+### Database files (`/api/v1/files`)
 
 - **Who:** active contributors with the right permission. Uploads are public once saved.
 - **Types:** raster images only (JPEG, PNG, WebP, GIF, AVIF), by the content type the client declares. Any other type is refused. The image service must then decode the file to re-encode it, and an upload it cannot decode fails.
 - **Size:** 25 MiB per file (`MAX_UPLOAD_BYTES`). Total storage is capped at 9 GiB (`src/lib/api/r2-quota.ts`).
 - **Handling:** images are re-encoded to WebP at a bounded size (`src/lib/api/images.ts`). Re-encoding discards embedded metadata and any payload that is not image data. GIFs become a single frame.
 - **Not done:** no virus scanning. Risk is limited because only approved staff can upload.
-- **Metadata:** files uploaded through the EmDash media library are not re-encoded and may keep photo metadata, such as location.
+
+### CMS media library (`/_emdash/api/media`)
+
+- **Who:** people with the `cms_editor` permission.
+- **Types:** images, video, audio and PDF, by declared type. AVIF, HEIC, HEIF, ICNS and JPEG XL are refused by type, extension and file signature (`src/middleware/emdash_media_capacity.ts`). A replacement file must be JPEG, PNG or WebP.
+- **Size:** 25 MiB per file, under the same 9 GiB storage cap.
+- **Handling:** stored as uploaded. Files may keep photo metadata, such as location. The build re-encodes images placed by the page designer; if that fails, the original is used.
+- **Not done:** no virus scanning.
 
 ## 6. Sensitive data
 
@@ -127,15 +159,25 @@ The required Worker secrets are listed in `wrangler.jsonc`. Keep their values on
 
 Rotate at once, and treat the secret as exposed, if it appears in a log, commit, chat or screenshot. Rotation is manual; nothing reminds the owner. Cloudflare API tokens, Turnstile and deploy hooks are static credentials by design.
 
+Life cycle, following the phases in NIST SP 800-57 Part 1:
+
+1. **Create:** the issuing service, or the app for API and build tokens, generates a random value. One secret per purpose.
+2. **Share:** only with the systems that need it. People do not share API tokens.
+3. **Use:** only for the purpose in the table.
+4. **Rotate:** create the new secret, install it, confirm it works, then revoke the old one.
+5. **Revoke and destroy:** revoke at the issuer, then delete stored copies. Deactivating a contributor revokes their API tokens.
+
 ### Algorithms and keys
 
-| Use | Algorithm | Where |
-|---|---|---|
-| Access JWT verification | RS256, keys fetched from the team domain | `src/lib/api/authenticate.ts` |
-| API and build token storage | SHA-256 hash; token values are random | `src/lib/api/tokens.ts` |
-| Transport | TLS 1.2 or higher on the main site (Cloudflare zone setting) | Cloudflare |
-| Data at rest | Cloudflare-managed encryption for D1, R2, KV | Cloudflare |
-| EmDash settings secrets | AES-GCM inside EmDash | EmDash |
+| Use | Algorithm | Where | Permitted use |
+|---|---|---|---|
+| Access JWT verification | RS256, keys fetched from the team domain | `src/lib/api/authenticate.ts` | Public keys; verify sign-in tokens only |
+| API and build token storage | SHA-256 hash; token values are random | `src/lib/api/tokens.ts` | Random tokens only. Not for passwords or other guessable values |
+| Transport | TLS 1.2 or higher on the main site (Cloudflare zone setting) | Cloudflare | All data in transit |
+| Data at rest | Cloudflare-managed encryption for D1, R2, KV | Cloudflare | All stored data. Does not protect against someone with account access |
+| EmDash settings secrets | AES-GCM inside EmDash | EmDash | EmDash's own settings only. Not for site data |
+
+Changing the token hash means issuing every API and build token again, because stored hashes cannot be converted.
 
 The site holds no signing or encryption keys of its own. Cloudflare and Google manage keys, and the site follows their rotation. There is no plan for post-quantum change; the site follows Cloudflare's TLS defaults. Re-check this table when a dependency or Cloudflare feature adds cryptography.
 
@@ -149,6 +191,7 @@ Logs go to Cloudflare Workers Logs and are kept 7 days. Access is through the Cl
 | Worker request logs and errors | Request metadata, errors, with source maps | Cloudflare format |
 | Traces | 5% of requests | Cloudflare format |
 | Contact cleanup | Count of deleted responses | One text line |
+| Cloudflare Access sign-in logs | Each sign-in attempt, allowed or refused, with the person's email. Kept in Cloudflare One, not Workers Logs, for a time set by the Cloudflare plan (24 hours on Free) | Cloudflare format |
 
 Events: `auth_failed`, `access_denied`, `rate_limited`, `request_rejected`, `server_error`, `change`, `token_auth`, `account_change`, `control_failed`. Refusals and failures log at warning level; routine events at info level.
 
@@ -156,16 +199,22 @@ Gaps: nothing alerts on these events. Incidents are found by people (`SDLC.md` s
 
 ## 9. Outbound connections
 
-The server calls these services. No user can supply a destination.
+The server calls these services. No user can supply a destination, with two exceptions, both in EmDash and limited to its administrators: the WordPress file import downloads media from the addresses in the import, and changing the site domain sends a test request to the new domain. EmDash refuses private and internal addresses in both.
 
 | Service | Purpose | Limits |
 |---|---|---|
 | Cloudflare API | Access policy edit, analytics, deploy hook | 10 s timeout, no redirects (`src/lib/api/outbound.ts`) |
 | Cloudflare Turnstile | Contact form check | Same |
 | D1, KV, R2, Images | Storage and image encoding | Cloudflare quotas; the Worker holds no pool of its own |
+| npm registry (`registry.npmjs.org`) | EmDash's check for a new version | At most once a day, 10 s timeout |
+| Cloudflare DNS (`cloudflare-dns.com`) | EmDash's address check before either request above | 3 s timeout |
 | Google Fonts | Fonts, fetched at build time only | Build only |
 
-The browser may load Turnstile and Cloudflare Web Analytics; the Content Security Policy (`public/_headers`) permits only those. At build time the site reads the CMS and database over HTTPS with a service token: reads wait up to 60 seconds for a cold CMS start, and the database read stops at 20 seconds.
+The browser may load Turnstile and Cloudflare Web Analytics; the Content Security Policy (`public/_headers`) permits only those. At build time the site reads the CMS and database over HTTPS with a service token: a CMS read waits up to 75 seconds, to allow for a cold start, and a database read up to 20 seconds.
+
+- **Retries:** the app never retries its own calls at runtime; a failure is returned or handled at once. Build reads are tried up to 3 times, with a growing pause, and only for failures that may pass.
+- **When a service fails:** if Turnstile fails, the contact form refuses the message. If the deploy hook fails, the rebuild is reported as failed and the cooldown is released.
+- **Connections:** Cloudflare allows each request six connections waiting for a reply; more are queued. Other limits are in the [Workers](https://developers.cloudflare.com/workers/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/limits/) documentation.
 
 ## 10. Heavy, risky and dangerous features
 
@@ -173,11 +222,17 @@ The browser may load Turnstile and Cloudflare Web Analytics; the Content Securit
 
 | Feature | Control |
 |---|---|
-| Site rebuild | A 30-minute cooldown after a build (`REBUILD_COOLDOWN_SEC`), and the `rebuild` permission |
+| Site rebuild | A 30-minute cooldown after a build (`REBUILD_COOLDOWN_SEC`; 3 minutes for an administrator override), and the `rebuild` permission |
 | Image encoding | 25 MiB input limit and the file write rate limit |
 | CSV import | Administrators only; bulk limit of 999 rows; request size cap |
 | Search | Query length, result and pattern caps |
 | Contact bulk actions | 100 ids per request |
+
+How replies avoid outlasting the caller:
+
+- **Rebuild** only starts the build and replies at once. The build runs on Cloudflare.
+- **CSV import** is written as one database batch, so a failed import writes nothing. If the reply is lost, check the records before trying again.
+- **Image encoding** runs within the upload request, one file at a time.
 
 ### Dangerous
 

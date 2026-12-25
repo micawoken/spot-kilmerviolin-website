@@ -67,6 +67,8 @@ By default, auto-deactivation is enabled: the system will automatically deactiva
 
 Use the relevant links to perform these operations.
 
+**Before changing a sign-in email for someone who has lost access, confirm who they are** in person or through a phone number or address you already had for them. Do not rely on the message asking for the change.
+
 The available roles are:
 
 - reviewer: grants permission "overrides_lockout", allowing modification of compositions that one is not a primary on (conferrable)
