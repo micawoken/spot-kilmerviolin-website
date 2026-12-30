@@ -60,3 +60,16 @@ export async function getNav(): Promise<NavLink[]> {
 export async function getFooterNav(): Promise<NavLink[]> {
     return menuLinks("footer")
 }
+
+/**
+ * Whether a menu link points at the page being rendered. Ignores a trailing slash, query and hash.
+ *
+ * @param {string} href - the link's on-site path or external URL
+ * @param {string} pathname - the current page's path
+ * @returns {boolean} true when the link is the current page
+ */
+export function isCurrentPage(href: string, pathname: string): boolean {
+    if (!href.startsWith("/") || href.startsWith("//")) return false
+    const normalize = (path: string) => path.replace(/[?#].*$/, "").replace(/\/+$/, "")
+    return normalize(href) === normalize(pathname)
+}

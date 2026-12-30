@@ -233,8 +233,13 @@ header .site-header__nav-links a {
 	color: var(--dtk-chrome-muted, var(--dtk-color-slate, var(--color-text-muted)));
 	text-decoration: none;
 }
-header .site-header__nav-links a:hover {
+header .site-header__nav-links a:hover,
+header .site-header__nav-links a[aria-current] {
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
+}
+header .site-header__nav-links a[aria-current] {
+	text-decoration: underline;
+	text-underline-offset: 0.35em;
 }
 
 ul.site-header__nav-links {
