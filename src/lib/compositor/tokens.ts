@@ -119,6 +119,8 @@ export interface SiteChromeRoles {
     footerBackground?: string
     /** names a `borders` token; header/footer hairline rule */
     hairlineBorder?: string
+    /** names a `colors` token; border of public form inputs and buttons. Unset uses the hairline color */
+    controlBorder?: string
     /** names a `typography` token; page-title `<h1>` on static pages and Portable Text (Puck pages
      * bind their own heading separately). Unset falls back to `display` by magic name. */
     headingTypography?: string
@@ -376,7 +378,8 @@ export function tokensToCss(catalog: TokenCatalog): string {
             ["link", chrome.linkColor],
             ["link-hover", chrome.linkHoverColor],
             ["muted", chrome.mutedText],
-            ["footer-bg", chrome.footerBackground]
+            ["footer-bg", chrome.footerBackground],
+            ["control-border", chrome.controlBorder]
         ]
         for (const [segment, name] of colorRoles) {
             if (name) emit(`--dtk-chrome-${segment}`, tokenVar("colors", name))
@@ -527,6 +530,7 @@ const SITE_CHROME_KEYS: Record<keyof SiteChromeRoles, true> = {
     mutedText: true,
     footerBackground: true,
     hairlineBorder: true,
+    controlBorder: true,
     headingTypography: true,
     paragraphTypography: true,
     horizontalSpace: true,

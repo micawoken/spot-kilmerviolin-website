@@ -118,6 +118,11 @@
 	display: none;
 }
 
+/* Readable line length; headings, images and code keep the full width */
+.cmp-richtext > :is(p, ul, ol, blockquote) {
+	max-width: 70ch;
+}
+
 /* Code blocks (richtext.tsx's `code` type) are the one `.cmp-richtext` child whose own vertical rhythm
  * would otherwise live on a DESCENDANT, not on itself */
 .cmp-richtext .emdash-code pre {
@@ -225,10 +230,16 @@
 }
 .cmp-field__value {
 	flex: 1 1 9rem;
+	max-width: 70ch;
 	white-space: pre-wrap;
 }
 .cmp-field__value a {
-	color: inherit;
+	color: var(--dtk-chrome-link, var(--dtk-color-garnet, var(--color-link)));
+}
+
+/* Space between stacked fields. Row and the root already have a gap; blank fields add none */
+:not(.cmp-row, .cmp-root) > .cmp-field + .cmp-field:not(.cmp-field--blank):is(.cmp-field:not(.cmp-field--blank) ~ *) {
+	margin-block-start: 0.75rem;
 }
 
 /* Value placement (ContentField's `valuePlacement`) */
@@ -439,7 +450,7 @@ a.cmp-related__tile:hover .cmp-related__name {
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
 	margin: 0;
 }
-.cmp-contact-form .field__invalid {
+.cmp-contact-form .field__invalid:not(:focus-visible) {
 	outline: 2px solid var(--shade-7);
 	outline-offset: 1px;
 }

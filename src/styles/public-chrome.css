@@ -54,6 +54,12 @@ main a:hover {
 	color: var(--dtk-chrome-link-hover, var(--color-link-hover));
 }
 
+/* One keyboard focus style for every public link and control */
+:focus-visible {
+	outline: 3px solid var(--dtk-chrome-link, var(--dtk-color-garnet, var(--color-link)));
+	outline-offset: 2px;
+}
+
 /* Untemplated page titles (static pages, Portable Text) render a plain `<h1>` */
 main h1 {
 	font-family: var(--dtk-chrome-heading-family, var(--dtk-type-display-family, inherit));
@@ -61,6 +67,14 @@ main h1 {
 	font-weight: var(--dtk-chrome-heading-weight, var(--dtk-type-display-weight, bold));
 	line-height: var(--dtk-chrome-heading-line-height, var(--dtk-type-display-line-height, 1.2));
 	letter-spacing: var(--dtk-chrome-heading-letter-spacing, var(--dtk-type-display-letter-spacing, normal));
+}
+
+/* Taller click and tap areas for standalone links */
+header .site-header__title,
+header .site-header__nav-links a,
+footer .site-footer__links a {
+	display: inline-block;
+	padding-block: 0.3rem;
 }
 
 /* ---- Header ---- */
@@ -233,8 +247,13 @@ header .site-header__nav-links a {
 	color: var(--dtk-chrome-muted, var(--dtk-color-slate, var(--color-text-muted)));
 	text-decoration: none;
 }
-header .site-header__nav-links a:hover {
+header .site-header__nav-links a:hover,
+header .site-header__nav-links a[aria-current] {
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
+}
+header .site-header__nav-links a[aria-current] {
+	text-decoration: underline;
+	text-underline-offset: 0.35em;
 }
 
 ul.site-header__nav-links {
@@ -245,6 +264,16 @@ ul.site-header__nav-links {
 main > article {
 	padding-inline: var(--dtk-chrome-horizontal-space-content-inset, var(--dtk-chrome-horizontal-space-inset, var(--dtk-space-md, 1.5rem)));
 	padding-block: var(--dtk-chrome-vertical-space-section, var(--dtk-space-section, 2.5rem));
+}
+/* Same line length as .cmp-richtext (compositor.css) */
+main > article > :is(p, ul, ol, blockquote) {
+	max-width: 70ch;
+}
+main > article > .has-text-align-center {
+	margin-inline: auto;
+}
+main > article > .has-text-align-right {
+	margin-inline-start: auto;
 }
 
 /* Baseline inset */

@@ -266,6 +266,20 @@ describe("tokensToCss - site chrome paragraph spacing", () => {
     })
 })
 
+describe("site chrome control border", () => {
+    it("emits --dtk-chrome-control-border resolving to the named color", () => {
+        const css = tokensToCss({ ...catalog, siteChrome: { controlBorder: "outline" } })
+        expect(css).toContain("--dtk-chrome-control-border: var(--dtk-color-outline);")
+    })
+    it("emits nothing when unset, so controls keep the hairline color", () => {
+        expect(tokensToCss({ ...catalog, siteChrome: {} })).not.toContain("--dtk-chrome-control-border")
+    })
+    it("rejects a wrong-typed role", () => {
+        expect(isTokenCatalog({ ...catalog, siteChrome: { controlBorder: "outline" } })).toBe(true)
+        expect(isTokenCatalog({ ...catalog, siteChrome: { controlBorder: 1 } })).toBe(false)
+    })
+})
+
 describe("tokensToCss - site chrome horizontal spacing", () => {
     const withSplitRoles: TokenCatalog = {
         ...catalog,

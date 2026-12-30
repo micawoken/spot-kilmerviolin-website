@@ -26,14 +26,14 @@
  */
 import { Search, X } from "@lucide/astro"
 import { getSiteSettings } from "../lib/content/site"
-import { getNav } from "../lib/content/nav"
+import { getNav, isCurrentPage } from "../lib/content/nav"
 
 const { title } = await getSiteSettings()
 const links = await getNav()
 ---
 
 <header>
-    <nav>
+    <nav aria-label="Main">
         <a href="/" class="site-header__title">
             {title}
         </a>
@@ -45,7 +45,12 @@ const links = await getNav()
             <ul class="site-header__nav-links">
                 {links.map((link) => (
                     <li>
-                        <a href={link.href}>{link.label}</a>
+                        <a
+                            href={link.href}
+                            aria-current={isCurrentPage(link.href, Astro.url.pathname) ? "page" : undefined}
+                        >
+                            {link.label}
+                        </a>
                     </li>
                 ))}
             </ul>
@@ -64,32 +69,7 @@ const links = await getNav()
 </header>
 
 <script>
-    // Performs show/hide operation on search
-    function initSearchToggle(): void {
-        const toggle = document.getElementById("search-toggle")
-        const form = document.getElementById("header-search-form")
-        const input = form?.querySelector("input")
-        const header = toggle?.closest("header")
-        if (!(toggle instanceof HTMLButtonElement) || !(form instanceof HTMLFormElement) || !input || !header) {
-            return
-        }
-
-        toggle.addEventListener("click", () => {
-            const isOpen = toggle.getAttribute("aria-expanded") === "true"
-            const willOpen = !isOpen
-            toggle.setAttribute("aria-expanded", String(willOpen))
-            toggle.classList.toggle("is-open", willOpen)
-            // The form's own "is-open" class drives its fade in/out (public-chrome.css); no `hidden`
-            // attribute involved, since `display: none` can't be transitioned.
-            form.classList.toggle("is-open", willOpen)
-            // Overlay covers the site-header__nav-links row; hide the links themselves too so they're not focusable
-            // (and don't show through) underneath the opened search bar.
-            header.classList.toggle("is-search-open", willOpen)
-            if (willOpen) {
-                input.focus()
-            }
-        })
-    }
+    import { initSearchToggle } from "../scripts/header_search"
 
     initSearchToggle()
 </script>

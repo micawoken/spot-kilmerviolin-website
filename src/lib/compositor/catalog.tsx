@@ -1279,6 +1279,8 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
                 // An author-chosen showLabel:"no" hides the label visually but the field still has
                 // a real accessible name (WCAG 1.3.1)
                 const srOnlyLabel = showLabel === "no" && !labelSuppressed
+                // Nothing visible to show, so the stylesheet gives it no spacing
+                const blank = empty && hideLabel && (onEmpty !== "placeholder" || !emptyValue)
                 // Prefix is used verbatim (a trailing space is how an author encodes "Op. ") and
                 // suppressed on empty so every onEmpty outcome, including "placeholder", renders without it.
                 const prefixText = !empty && prefix ? prefix : ""
@@ -1293,7 +1295,7 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
 
                 return (
                     <div
-                        className={`cmp-field${fieldPlacementClass(valuePlacement)}`}
+                        className={`cmp-field${fieldPlacementClass(valuePlacement)}${blank ? " cmp-field--blank" : ""}`}
                         style={vars({
                             "--cmp-field-family": tokenVar("typography", typography, "family"),
                             "--cmp-field-size": tokenVar("typography", typography, "size"),
