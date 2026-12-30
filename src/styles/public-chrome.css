@@ -44,6 +44,8 @@ html body {
 }
 main {
 	flex: 1 0 auto;
+	/* Long URLs wrap instead of widening the page */
+	overflow-wrap: break-word;
 }
 
 /* Content links (compositor components own their own link styling; this is for untemplated article prose). */
