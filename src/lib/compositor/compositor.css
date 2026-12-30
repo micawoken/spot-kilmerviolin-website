@@ -234,7 +234,7 @@
 	white-space: pre-wrap;
 }
 .cmp-field__value a {
-	color: inherit;
+	color: var(--dtk-chrome-link, var(--dtk-color-garnet, var(--color-link)));
 }
 
 /* Value placement (ContentField's `valuePlacement`) */
@@ -445,7 +445,7 @@ a.cmp-related__tile:hover .cmp-related__name {
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
 	margin: 0;
 }
-.cmp-contact-form .field__invalid {
+.cmp-contact-form .field__invalid:not(:focus-visible) {
 	outline: 2px solid var(--shade-7);
 	outline-offset: 1px;
 }

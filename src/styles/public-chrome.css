@@ -54,6 +54,12 @@ main a:hover {
 	color: var(--dtk-chrome-link-hover, var(--color-link-hover));
 }
 
+/* One keyboard focus style for every public link and control */
+:focus-visible {
+	outline: 3px solid var(--dtk-chrome-link, var(--dtk-color-garnet, var(--color-link)));
+	outline-offset: 2px;
+}
+
 /* Untemplated page titles (static pages, Portable Text) render a plain `<h1>` */
 main h1 {
 	font-family: var(--dtk-chrome-heading-family, var(--dtk-type-display-family, inherit));
@@ -61,6 +67,14 @@ main h1 {
 	font-weight: var(--dtk-chrome-heading-weight, var(--dtk-type-display-weight, bold));
 	line-height: var(--dtk-chrome-heading-line-height, var(--dtk-type-display-line-height, 1.2));
 	letter-spacing: var(--dtk-chrome-heading-letter-spacing, var(--dtk-type-display-letter-spacing, normal));
+}
+
+/* Taller click and tap areas for standalone links */
+header .site-header__title,
+header .site-header__nav-links a,
+footer .site-footer__links a {
+	display: inline-block;
+	padding-block: 0.3rem;
 }
 
 /* ---- Header ---- */
