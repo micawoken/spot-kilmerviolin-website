@@ -14,3 +14,8 @@ overrides:
   "@emdash-cms/gutenberg-to-portable-text>parse5": ^8.1.1
   # emdash pins its own pm version; two copies split tiptap's types
   "@tiptap/pm": 3.35.2
+  # emdash asks for htmlparser2 8 and svgo for css-select 6, which pull in domutils 3 (GHSA-67qx-9g9r-35qr)
+  "emdash>htmlparser2": ^12.0.0
+  "svgo>css-select": ^7.0.0
+  # svgo asks for css-what 7, which has GHSA-4x64-245j-54h4
+  "svgo>css-what": ^8.1.0
