@@ -33,7 +33,12 @@ import rawSearchFormCss from "../../styles/search-form.css?raw"
 const compositorCss = stripCssComments(rawCompositorCss)
 const searchFormCss = stripCssComments(rawSearchFormCss)
 
+// Stands in for public-chrome.css's page inset, which the canvas lacks
+const containedSectionCss = `.cmp-section--contained:not(.cmp-section *, .cmp-columns *, .cmp-row *, .cmp-media-text *) {
+    margin-inline: var(--dtk-chrome-horizontal-space-content-inset, var(--dtk-space-md, 1.5rem));
+}`
+
 /** The theme's tokens plus the stylesheets real design pages use, as one injectable string. */
 export function editorPreviewCss(catalog: TokenCatalog): string {
-    return `${tokensToCss(catalog)}\n${compositorCss}\n${searchFormCss}\n${columnsStackBreakpointCss(catalog)}`
+    return `${tokensToCss(catalog)}\n${compositorCss}\n${containedSectionCss}\n${searchFormCss}\n${columnsStackBreakpointCss(catalog)}`
 }

@@ -30,19 +30,31 @@
 	gap: var(--dtk-chrome-paragraph-spacing, 1rem);
 }
 
-/* Section - full-width band */
+/* Section - full-width band, or a panel within the content width when contained */
 .cmp-section {
+	/* Stops a nested Section inheriting its parent's inline values */
+	--cmp-section-bg: initial;
+	--cmp-section-py: initial;
+	--cmp-section-px: initial;
+	--cmp-section-radius: initial;
+	--cmp-section-border-width: initial;
+	--cmp-section-border-style: initial;
+	--cmp-section-border-color: initial;
+	--cmp-section-shadow: initial;
 	display: flex;
 	flex-direction: column;
 	gap: var(--dtk-chrome-paragraph-spacing, 1rem);
 	background: var(--cmp-section-bg, transparent);
 	padding-block: var(--cmp-section-py, 0);
-	padding-inline: var(--dtk-chrome-horizontal-space-content-inset, var(--dtk-space-md, 1rem));
+	padding-inline: var(--cmp-section-px, var(--dtk-chrome-horizontal-space-content-inset, var(--dtk-space-md, 1rem)));
 	border-radius: var(--cmp-section-radius, 0);
 	border-width: var(--cmp-section-border-width, 0);
 	border-style: var(--cmp-section-border-style, none);
 	border-color: var(--cmp-section-border-color, transparent);
 	box-shadow: var(--cmp-section-shadow, none);
+}
+.cmp-section--contained {
+	padding-inline: var(--cmp-section-px, var(--dtk-space-md, 1rem));
 }
 
 /* Columns - CSS grid */

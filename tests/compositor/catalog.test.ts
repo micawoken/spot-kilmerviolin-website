@@ -163,7 +163,7 @@ describe("buildConfig - framed component fields", () => {
     const config = buildConfig(theme, "editor")
 
     it.each([
-        ["Section", ["background", "paddingY", ...frame, "content"]],
+        ["Section", ["background", "width", "paddingY", "paddingX", ...frame, "content"]],
         ["Image", ["media", "alt", "aspect", "size", ...frame, "priority"]],
         ["ContentImage", ["field", "aspect", "size", ...frame, "priority"]],
         ["MediaText", ["field", "aspect", "imagePosition", "size", ...frame, "priority", "content"]]
@@ -208,6 +208,7 @@ describe("TOKEN_PROPS", () => {
             Section: {
                 background: "colors",
                 paddingY: "space",
+                paddingX: "space",
                 radius: "radius",
                 border: "borders",
                 shadow: "shadows"
