@@ -43,17 +43,22 @@
 		var(--dtk-chrome-horizontal-space-control, var(--dtk-space-xs, 0.75rem));
 	border: var(--dtk-chrome-hairline-width, var(--dtk-border-hairline-width, 1px))
 		var(--dtk-chrome-hairline-style, var(--dtk-border-hairline-style, solid))
-		var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4)));
+		var(--dtk-chrome-control-border, var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4))));
 	border-radius: var(--dtk-radius-sm, 0);
 	background: var(--dtk-chrome-page-bg, var(--dtk-color-paper, var(--color-bg)));
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
 	font-size: 1rem;
 }
+.search-form ::placeholder,
+.search-advanced ::placeholder {
+	color: var(--dtk-chrome-muted, var(--dtk-color-slate, var(--color-text-muted)));
+	opacity: 1;
+}
 .search-form button,
 .search-pagination button {
 	border: var(--dtk-chrome-hairline-width, var(--dtk-border-hairline-width, 1px))
 		var(--dtk-chrome-hairline-style, var(--dtk-border-hairline-style, solid))
-		var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4)));
+		var(--dtk-chrome-control-border, var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4))));
 	border-radius: var(--dtk-radius-sm, 0);
 	background: transparent;
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));
@@ -152,7 +157,7 @@
 	padding: 0.35rem 0.4rem;
 	border: var(--dtk-chrome-hairline-width, var(--dtk-border-hairline-width, 1px))
 		var(--dtk-chrome-hairline-style, var(--dtk-border-hairline-style, solid))
-		var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4)));
+		var(--dtk-chrome-control-border, var(--dtk-chrome-hairline-color, var(--dtk-border-hairline-color, var(--shade-4))));
 	border-radius: var(--dtk-radius-sm, 0);
 	background: var(--dtk-chrome-page-bg, var(--dtk-color-paper, var(--color-bg)));
 	color: var(--dtk-chrome-body-text, var(--dtk-color-ink, var(--color-text)));

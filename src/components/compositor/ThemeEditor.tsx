@@ -155,6 +155,7 @@ const SITE_CHROME_ROLES: Array<{ key: keyof SiteChromeRow; label: string; kind: 
     { key: "mutedText", label: "Muted text (nav / footer)", kind: "colors" },
     { key: "footerBackground", label: "Footer background", kind: "colors" },
     { key: "hairlineBorder", label: "Hairline border", kind: "borders" },
+    { key: "controlBorder", label: "Input and button border", kind: "colors" },
     {
         key: "headingTypography",
         label: "Page heading (static pages, Portable Text - Puck page titles use their own Heading field instead)",
@@ -233,6 +234,7 @@ const LEGACY_CHROME_NAME_CANDIDATES: Record<keyof SiteChromeRow, string[]> = {
     mutedText: ["slate"],
     footerBackground: ["surface"],
     hairlineBorder: ["hairline"],
+    controlBorder: [],
     headingTypography: ["display"],
     // Brand new role - RichText's paragraphs and the component-stack gap had no themed value at all
     // before this shipped, so there is no prior magic name to migrate from.
