@@ -263,6 +263,39 @@ export function disambiguatedCompositionNames(compositions: CompositionRecord[] 
     return names
 }
 
+/** One card on a public entity index page */
+export interface EntityListItem {
+    id: number
+    name: string
+    /** second line of the card: the composer, for works only */
+    detail?: string
+    href: string
+}
+
+const LIST_ORDER = new Intl.Collator("en", { numeric: true })
+
+/**
+ * Builds a public entity index's cards, sorted alphabetically by displayed name, then by detail
+ *
+ * @param compositionNames - display names from {@link disambiguatedCompositionNames}; read for works only
+ */
+export function entityListItems(
+    noun: EntityNoun,
+    records: EntityRecord[],
+    compositionNames: Map<number, string>
+): EntityListItem[] {
+    return records
+        .map((record): EntityListItem => {
+            const id = Number(record.id)
+            const name = typeof record.entry.name === "string" ? record.entry.name : `#${record.id}`
+            const href = entityHref(noun, record.slug)
+            if (noun !== "composition") return { id, name, href }
+            const composer = record.entry.composer as ResolvedReference | null
+            return { id, name: compositionNames.get(id) ?? name, detail: composer?.name || undefined, href }
+        })
+        .sort((a, b) => LIST_ORDER.compare(a.name, b.name) || LIST_ORDER.compare(a.detail ?? "", b.detail ?? ""))
+}
+
 /** Deterministic Fisher-Yates shuffle seeded by `seed` (mulberry32) */
 function seededShuffle<T>(items: T[], seed: number): T[] {
     let state = seed >>> 0

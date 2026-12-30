@@ -36,6 +36,7 @@ interface ResultObject {
     name2?: string
     is_self?: boolean
     href?: string
+    detail?: string
 }
 
 
@@ -59,6 +60,7 @@ const no_body = results.length > 0 && typeof results[0] === "number"
                         name2={result.name2}
                         is_self={result.is_self}
                         href={result.href}
+                        detail={result.detail}
                     />
                 ))
             )
