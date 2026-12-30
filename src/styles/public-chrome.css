@@ -246,6 +246,16 @@ main > article {
 	padding-inline: var(--dtk-chrome-horizontal-space-content-inset, var(--dtk-chrome-horizontal-space-inset, var(--dtk-space-md, 1.5rem)));
 	padding-block: var(--dtk-chrome-vertical-space-section, var(--dtk-space-section, 2.5rem));
 }
+/* Same line length as .cmp-richtext (compositor.css) */
+main > article > :is(p, ul, ol, blockquote) {
+	max-width: 70ch;
+}
+main > article > .has-text-align-center {
+	margin-inline: auto;
+}
+main > article > .has-text-align-right {
+	margin-inline-start: auto;
+}
 
 /* Baseline inset */
 main > :not(.cmp-section, article) {
