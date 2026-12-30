@@ -237,6 +237,11 @@
 	color: var(--dtk-chrome-link, var(--dtk-color-garnet, var(--color-link)));
 }
 
+/* Space between stacked fields. Row and the root already have a gap; blank fields add none */
+:not(.cmp-row, .cmp-root) > .cmp-field + .cmp-field:not(.cmp-field--blank):is(.cmp-field:not(.cmp-field--blank) ~ *) {
+	margin-block-start: 0.75rem;
+}
+
 /* Value placement (ContentField's `valuePlacement`) */
 .cmp-field--below .cmp-field__label {
 	flex-basis: 100%;

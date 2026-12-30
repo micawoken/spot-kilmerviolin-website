@@ -959,6 +959,18 @@ describe("buildConfig - ContentField (unified field-outlet rewrite)", () => {
             expect(html).toContain("cmp-field__value")
         })
 
+        it("marks a field blank only when neither a label nor a value shows", () => {
+            const config = buildConfig(theme, "build", { entry, fields })
+            const isBlank = (props: Record<string, unknown>) =>
+                render(config, "ContentField", { ...base, field: "bio", ...props }).includes("cmp-field--blank")
+            expect(isBlank({ onEmpty: "hideLabel" })).toBe(true)
+            expect(isBlank({ onEmpty: "doNothing", showLabel: "no" })).toBe(true)
+            expect(isBlank({ onEmpty: "placeholder", showLabel: "no", emptyValue: "" })).toBe(true)
+            expect(isBlank({ onEmpty: "doNothing" })).toBe(false)
+            expect(isBlank({ onEmpty: "placeholder", showLabel: "no" })).toBe(false)
+            expect(isBlank({ onEmpty: "hideLabel", field: "name", showLabel: "no" })).toBe(false)
+        })
+
         it("does not apply the empty-value behavior when the field is NOT empty", () => {
             const config = buildConfig(theme, "build", { entry, fields })
             const html = render(config, "ContentField", { ...base, field: "name", onEmpty: "hideLabel" })
