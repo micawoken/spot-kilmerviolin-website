@@ -276,9 +276,9 @@ main > .search-page:last-child {
 	);
 }
 
-/* A top-level `Section` breaks back OUT of `.cmp-root`'s own inset (the rule above) instead of sitting
+/* A top-level full-page `Section` breaks back OUT of `.cmp-root`'s own inset (the rule above) instead of sitting
  * doubly-inset inside it */
-main > .cmp-root > .cmp-section {
+main > .cmp-root > .cmp-section:not(.cmp-section--contained) {
 	margin-inline: calc(-1 * var(--pc-content-inset));
 }
 

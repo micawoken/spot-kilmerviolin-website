@@ -125,6 +125,34 @@ describe("build render path", () => {
     })
 })
 
+describe("Section width and horizontal padding", () => {
+    function renderSection(props: Record<string, unknown>): string {
+        const data = {
+            root: { props: {} },
+            content: [{ type: "Section", props: { id: "s", background: "surface", paddingY: "md", content: [], ...props } }]
+        }
+        return renderToStaticMarkup(
+            <Render config={buildConfig(theme, "build")} data={data as unknown as Data} />
+        )
+    }
+
+    it("renders a design stored before these props existed exactly as before", () => {
+        expect(renderSection({})).toContain(
+            '<section class="cmp-section" style="--cmp-section-bg:var(--dtk-color-surface);--cmp-section-py:var(--dtk-space-md)">'
+        )
+    })
+
+    it("marks a contained section and applies its horizontal padding token", () => {
+        const html = renderSection({ width: "contained", paddingX: "md" })
+        expect(html).toContain('class="cmp-section cmp-section--contained"')
+        expect(html).toContain("--cmp-section-px:var(--dtk-space-md)")
+    })
+
+    it("leaves the padding to the stylesheet when set to Default", () => {
+        expect(renderSection({ width: "contained", paddingX: "" })).not.toContain("--cmp-section-px")
+    })
+})
+
 describe("rich text link targets", () => {
     /** One block whose whole text carries a link mark with the given markDef fields. */
     function renderLink(markDef: Record<string, unknown>): string {

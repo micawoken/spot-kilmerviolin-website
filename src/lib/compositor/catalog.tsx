@@ -153,7 +153,14 @@ export const RICH_TEXT_PROPS: Record<string, readonly string[]> = { RichText: ["
  * "" (None), which lint skips. Contributor rule: a new token-select field MUST be registered here.
  */
 export const TOKEN_PROPS: TokenPropRegistry = {
-    Section: { background: "colors", paddingY: "space", radius: "radius", border: "borders", shadow: "shadows" },
+    Section: {
+        background: "colors",
+        paddingY: "space",
+        paddingX: "space",
+        radius: "radius",
+        border: "borders",
+        shadow: "shadows"
+    },
     Columns: { columnGap: "space", rowGap: "space" },
     Row: { columnGap: "space", rowGap: "space" },
     Heading: { typography: "typography" },
@@ -254,7 +261,11 @@ interface ImageFrameProps extends FrameProps {
 }
 interface SectionProps extends FrameProps {
     background: string
+    /** "contained" keeps the background within the content width; absent on older designs, meaning "full" */
+    width?: "full" | "contained"
     paddingY: string
+    /** a `space` token name, or ""/absent for the width's default inset */
+    paddingX?: string
     content: SlotRender
 }
 interface ColumnsProps {
@@ -532,17 +543,49 @@ export function buildConfig(theme: TokenCatalog, target: CatalogTarget, context?
             label: "Section",
             fields: {
                 background: tokenSelect(theme, "colors", "Background", true),
+                width: {
+                    type: "select" as const,
+                    label: "Width",
+                    options: [
+                        { label: "Full page", value: "full" },
+                        { label: "Contained", value: "contained" }
+                    ]
+                },
                 paddingY: tokenSelect(theme, "space", "Vertical padding"),
+                paddingX: {
+                    type: "select" as const,
+                    label: "Horizontal padding",
+                    options: [{ label: "Default", value: "" }, ...tokenSelectOptions(theme, "space")]
+                },
                 ...frameFields(theme),
                 content: { type: "slot" as const }
             },
-            defaultProps: { background: "", paddingY: "section", radius: "", border: "", shadow: "", content: [] },
-            render: ({ background, paddingY, radius, border, shadow, content: Content }: SectionProps) => (
+            defaultProps: {
+                background: "",
+                width: "full",
+                paddingY: "section",
+                paddingX: "",
+                radius: "",
+                border: "",
+                shadow: "",
+                content: []
+            },
+            render: ({
+                background,
+                width,
+                paddingY,
+                paddingX,
+                radius,
+                border,
+                shadow,
+                content: Content
+            }: SectionProps) => (
                 <section
-                    className="cmp-section"
+                    className={width === "contained" ? "cmp-section cmp-section--contained" : "cmp-section"}
                     style={vars({
                         ...(background ? { "--cmp-section-bg": tokenVar("colors", background) } : {}),
                         "--cmp-section-py": tokenVar("space", paddingY),
+                        ...(paddingX ? { "--cmp-section-px": tokenVar("space", paddingX) } : {}),
                         ...frameStyleVars("section", radius, border, shadow)
                     })}
                 >
