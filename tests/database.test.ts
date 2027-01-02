@@ -38,6 +38,7 @@ import {
     attachCompositionNames, compositionNameCollisionKey, disambiguatedCompositionName
 } from "../src/lib/api/db_composition.ts"
 import { purgeCacheAll } from "../src/lib/api/database.ts"
+import { putCache } from "../src/lib/api/caching.ts"
 
 // mirrors the table definitions in d1.ts (the init strings there are module-private)
 const contributors_ddl = `
@@ -181,6 +182,23 @@ describe("composer CRUD with cache invalidation", () => {
         expect(after).not.toBeNull()
         expect(after!.length).toBe(count_before + 1)
         expect(after!.map(r => r.name)).toContain("Post-Cache Composer")
+    })
+
+    it("authoritative list bypasses a stale empty Cache API table snapshot", async () => {
+        const name = "Authoritative Composer"
+        await withCtx(ctx => addComposer(ctx, makeComposer(name)))
+
+        try {
+            await putCache("db_cache", "composers", [], "stale test cache", true)
+
+            const cached = await withCtx(ctx => listComposers(ctx))
+            expect(cached).toEqual([])
+
+            const authoritative = await withCtx(ctx => listComposers(ctx, { authoritative: true }))
+            expect(authoritative?.map(record => record.name)).toContain(name)
+        } finally {
+            await purgeCacheAll()
+        }
     })
 
     it("full update is visible through the cached read path", async () => {

@@ -32,7 +32,8 @@ import {
     _listPrimitive,
     _getWrapper,
     _listWrapper,
-    findNameConflicts
+    findNameConflicts,
+    type DatabaseListOptions
 } from "./database.ts"
 
 /**
@@ -122,11 +123,15 @@ export async function deleteComposer(ctx: ExecutionContext, id: number): Promise
  * List all composer records in the database
  *
  * @param ctx the Cloudflare Worker ExecutionContext
+ * @param options whether to read directly from D1 instead of cached table snapshots
  * @returns an array of all composer records, or null if no records are found
  * @throws an error if the database query fails
  */
-export async function listComposers(ctx: ExecutionContext): Promise<ComposerRecord[] | null> {
-    return _listWrapper(COMPOSER, await _listPrimitive(ctx, COMPOSER)) as Promise<ComposerRecord[] | null>
+export async function listComposers(
+    ctx: ExecutionContext,
+    options: DatabaseListOptions = {}
+): Promise<ComposerRecord[] | null> {
+    return _listWrapper(COMPOSER, await _listPrimitive(ctx, COMPOSER, options)) as Promise<ComposerRecord[] | null>
 }
 
 /**

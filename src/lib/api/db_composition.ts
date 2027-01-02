@@ -32,7 +32,8 @@ import {
     _deletePrimitive,
     _listPrimitive,
     _getWrapper,
-    _listWrapper
+    _listWrapper,
+    type DatabaseListOptions
 } from "./database.ts"
 import { listComposers } from "./db_composer.ts"
 import { listContributors } from "./db_contributor.ts"
@@ -273,11 +274,17 @@ export async function deleteComposition(ctx: ExecutionContext, id: number): Prom
  * List all composition records in the database
  *
  * @param ctx the Cloudflare Worker ExecutionContext
+ * @param options whether to read directly from D1 instead of cached table snapshots
  * @returns an array of all composition records, or null if no records are found
  * @throws an error if the database query fails
  */
-export async function listCompositions(ctx: ExecutionContext): Promise<CompositionRecord[] | null> {
-    return _listWrapper(COMPOSITION, await _listPrimitive(ctx, COMPOSITION)) as Promise<CompositionRecord[] | null>
+export async function listCompositions(
+    ctx: ExecutionContext,
+    options: DatabaseListOptions = {}
+): Promise<CompositionRecord[] | null> {
+    return _listWrapper(COMPOSITION, await _listPrimitive(ctx, COMPOSITION, options)) as Promise<
+        CompositionRecord[] | null
+    >
 }
 
 /**

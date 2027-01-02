@@ -31,7 +31,8 @@ import {
     _listPrimitive,
     _getWrapper,
     _listWrapper,
-    findNameConflicts
+    findNameConflicts,
+    type DatabaseListOptions
 } from "./database.ts"
 import { logSecurityEvent } from "./security_log.ts"
 
@@ -189,11 +190,17 @@ export async function deleteContributor(ctx: ExecutionContext, id: number): Prom
  * List all contributor records in the database
  *
  * @param ctx the Cloudflare Worker ExecutionContext
+ * @param options whether to read directly from D1 instead of cached table snapshots
  * @returns an array of all contributor records, or null if no records are found
  * @throws an error if the database query fails
  */
-export async function listContributors(ctx: ExecutionContext): Promise<ContributorRecord[] | null> {
-    return _listWrapper(CONTRIBUTOR, await _listPrimitive(ctx, CONTRIBUTOR)) as Promise<ContributorRecord[] | null>
+export async function listContributors(
+    ctx: ExecutionContext,
+    options: DatabaseListOptions = {}
+): Promise<ContributorRecord[] | null> {
+    return _listWrapper(CONTRIBUTOR, await _listPrimitive(ctx, CONTRIBUTOR, options)) as Promise<
+        ContributorRecord[] | null
+    >
 }
 
 /**

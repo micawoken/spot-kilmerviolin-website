@@ -67,7 +67,7 @@ export const GET: APIRoute = async (context): Promise<Response> => {
             return constructResponse(request, null, 400, "Build token requests require query parameter full=true")
         }
         try {
-            const data = await listComposers(context.locals.cfContext)
+            const data = await listComposers(context.locals.cfContext, { authoritative: true })
             if (data === null) {
                 return constructResponse(request, null, 500, "Unknown state: list composer operation returned null")
             }
