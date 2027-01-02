@@ -110,6 +110,11 @@ export async function purgeCacheAll(kv_fixed: boolean = true): Promise<boolean> 
  */
 type StorageTier = "cache-api" | "kv" | "d1"
 
+export interface DatabaseListOptions {
+    /** Read the list directly from D1 instead of using cached table snapshots. */
+    authoritative?: boolean
+}
+
 /**
  * Classifies whether an error relates to storage capacity (which can be cured by deleting files)
  *
@@ -621,14 +626,20 @@ export async function _deletePrimitive(ctx: ExecutionContext, schema: D1Schema, 
  *
  * @param ctx the Cloudflare Worker ExecutionContext
  * @param schema the D1Schema of the records being listed
+ * @param options whether to bypass the cache tiers and read directly from D1
  * @returns an array of records matching the schema, as primitive record types
  * @throws an error if the schema is invalid
  */
 export async function _listPrimitive(
     ctx: ExecutionContext,
-    schema: D1Schema
+    schema: D1Schema,
+    options: DatabaseListOptions = {}
 ): Promise<Record<string, string | number | null>[]> {
     const stmt = new SQLStatement(schema, "SELECT", schema.name)
+    if (options.authoritative) {
+        const output = await exec_stmt(stmt)
+        return output.results as Record<string, string | number | null>[]
+    }
     const output = await _exec_wrap(stmt, ctx)
     return output.data
 }
