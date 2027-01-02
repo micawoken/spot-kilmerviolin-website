@@ -29,13 +29,8 @@
 import PublicPage from "../../layouts/PublicPage.astro"
 import ListResults from "./ListResults.astro"
 import { ENTITY_NOUN_LABELS, ENTITY_NOUN_SLUGS, type EntityNoun } from "../../lib/compositor/entity-fields"
+import type { EntityListItem } from "../../lib/build/entity-records"
 import "../../styles/public-entities.css"
-
-interface EntityListItem {
-    id: number
-    name: string
-    href: string
-}
 
 interface Props {
     noun: EntityNoun

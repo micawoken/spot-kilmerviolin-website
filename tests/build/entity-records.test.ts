@@ -28,6 +28,7 @@ import { formatCompFromD1, formatContribFromD1, formatWorkFromD1 } from "../../s
 import {
     buildReferenceIndex,
     buildRelatedWorksIndex,
+    entityListItems,
     entityRecords,
     type EntityReferenceIndex
 } from "../../src/lib/build/entity-records"
@@ -943,5 +944,34 @@ describe("buildRelatedWorksIndex - lower-priority 'Op. #, No. #' movement fallba
             }
         }
         expect(sawSeparation).toBe(true)
+    })
+})
+
+describe("entityListItems", () => {
+    const record = (id: number, name: string, composerName?: string) => ({
+        id: String(id),
+        slug: `slug-${id}`,
+        entry: { name, composer: composerName === undefined ? null : { id: 1, name: composerName, href: null } }
+    })
+
+    it("sorts by name, ignoring case and accents and reading numbers as numbers", () => {
+        const names = ["Étude", "10 Caprices", "fugue", "2 Romances", "Allegro"]
+        const records = names.map((name, index) => record(index + 1, name))
+        expect(entityListItems("composer", records, new Map()).map((item) => item.name)).toEqual([
+            "2 Romances",
+            "10 Caprices",
+            "Allegro",
+            "Étude",
+            "fugue"
+        ])
+    })
+
+    it("shows the composer and the disambiguated name for works, and sorts same-named works by composer", () => {
+        const records = [record(1, "Sonata", "Mozart"), record(2, "Sonata", "Bach"), record(3, "Aria", "")]
+        expect(entityListItems("composition", records, new Map([[3, "Aria (I)"]]))).toEqual([
+            { id: 3, name: "Aria (I)", detail: undefined, href: entityHref("composition", "slug-3") },
+            { id: 2, name: "Sonata", detail: "Bach", href: entityHref("composition", "slug-2") },
+            { id: 1, name: "Sonata", detail: "Mozart", href: entityHref("composition", "slug-1") }
+        ])
     })
 })
