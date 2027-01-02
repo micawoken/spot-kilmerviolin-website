@@ -232,6 +232,8 @@
 	flex: 1 1 9rem;
 	max-width: 70ch;
 	white-space: pre-wrap;
+	/* `anywhere` lets a long URL shrink below its own width; `break-word` does not */
+	overflow-wrap: anywhere;
 }
 .cmp-field__value a {
 	color: var(--dtk-chrome-link, var(--dtk-color-garnet, var(--color-link)));
