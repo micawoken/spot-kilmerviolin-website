@@ -1,7 +1,7 @@
 # Diversifying the Violin Curriculum for Violin Teaching
 Vanessa Cruz, Kenny Hoang, Emma Kuegel, Cam Schwind, Alyssa Spina, Michael Wong
 
-Last updated August 15, 2026
+Last updated January 2, 2027
 
 ## Summary
 This repository contains an Astro framework website deployable to Cloudflare Workers 
@@ -18,7 +18,7 @@ This project benefits from the contributions from many different individuals. A 
 list is in CONTRIBUTORS.md.
 
 ## Copyright and License
-This source code is &copy; 2026 Michael Wong, and later contributors.
+This source code is &copy; 2027 Michael Wong, and later contributors.
 
 This project is licensed under the GNU Affero General Public License, version 3 or 
 later. For more information about the GNU AGPLv3, visit 
